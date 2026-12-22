@@ -5,6 +5,7 @@ import { BookmarkSimple, Check, Gavel, Trophy } from '@phosphor-icons/react';
 import { AuthContext } from '../../context/AuthContext';
 import { money, saleTime, suggestedIncrement } from '../../lib/format';
 import { EASE } from '../../lib/motion';
+import { useCountdown } from '../../hooks/useCountdown';
 import { Button } from '../ui/Button';
 import { Countdown, Figure, LiveTag, Tag } from '../ui/Data';
 import { Notice, Spinner } from '../ui/Feedback';
@@ -40,8 +41,9 @@ export const BidConsole = ({
 
   const increment = suggestedIncrement(currentBid);
   const minimumNext = Number(currentBid || 0) + increment;
-  const ended = new Date(lot.endTime).getTime() <= Date.now();
-  const notYetOpen = new Date(lot.startTime).getTime() > Date.now();
+  // Ticking, so the panel opens and closes on time without waiting for a poll.
+  const { ended } = useCountdown(lot.endTime);
+  const notYetOpen = !useCountdown(lot.startTime).ended;
   const isSeller = user && lot.sellerId != null && String(user.id) === String(lot.sellerId);
 
   const submit = async (event) => {
@@ -227,7 +229,7 @@ export const BidConsole = ({
                 type="number"
                 inputMode="decimal"
                 min={minimumNext}
-                step="1"
+                step="any"
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
                 placeholder={String(minimumNext)}

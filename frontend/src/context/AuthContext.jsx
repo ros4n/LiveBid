@@ -1,5 +1,5 @@
 import { createContext, useState, useEffect } from 'react';
-import { getProfile, logoutUser, refreshToken } from '../api/auth.js';
+import { getProfile, logoutUser } from '../api/auth.js';
 
 export const AuthContext = createContext();
 
@@ -13,19 +13,7 @@ export default function AuthProvider({ children }) {
       const res = await getProfile();
       setUser(res.data);
       return true;
-    } catch (err) {
-      const status = err.response?.status;
-      if (status === 401) {
-        try {
-          await refreshToken();
-          const retry = await getProfile();
-          setUser(retry.data);
-          return true;
-        } catch {
-          setUser(null);
-          return false;
-        }
-      }
+    } catch {
       setUser(null);
       return false;
     } finally {

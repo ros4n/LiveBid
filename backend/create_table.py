@@ -1,5 +1,7 @@
 # Idempotent table initializer for SQLAlchemy metadata.
-# Creates only missing tables and seeds categories only for a brand-new DB.
+# Creates only missing tables and seeds categories only when there are none.
+
+import sys
 
 from sqlalchemy import inspect
 
@@ -18,7 +20,6 @@ try:
     existing_tables = set(inspector.get_table_names())
     managed_tables = _managed_table_names()
 
-    has_any_managed_table = bool(existing_tables & managed_tables)
     missing_tables = managed_tables - existing_tables
 
     if not missing_tables:
@@ -27,13 +28,11 @@ try:
         metadata.create_all(engine, checkfirst=True)
         print(f"Created missing tables: {', '.join(sorted(missing_tables))}")
 
-        # Seed default categories only when DB is initialized for first time.
-        if not has_any_managed_table:
-            seed_categories()
-            print("Initial category seed completed.")
-        else:
-            print("Database already existed. Skipping category seed.")
+    if seed_categories():
+        print("Initial category seed completed.")
 
 except Exception as e:
-    print(f"Error: {e}")
+    # Fail the deploy instead of starting a server whose every query would 500.
+    print(f"Error: {e}", file=sys.stderr)
+    sys.exit(1)
     

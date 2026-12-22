@@ -180,9 +180,9 @@ export const SiteHeader = () => {
                             key={notif.id}
                             type="button"
                             onClick={() => {
-                              if (notif.auctionId) {
+                              if (notif.auction_id) {
                                 setShowNotifications(false);
-                                navigate(`/auctionPage/${notif.auctionId}`);
+                                navigate(`/auctionPage/${notif.auction_id}`);
                               }
                               setNotifications(notifications.map((n) => (n.id === notif.id ? { ...n, read: true } : n)));
                             }}

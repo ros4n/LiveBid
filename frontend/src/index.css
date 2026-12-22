@@ -164,33 +164,36 @@ select:focus-visible,
 
 /* ── Form controls ─────────────────────────────────────────────────────── */
 
-.control {
-  width: 100%;
-  background: transparent;
-  border: 1px solid var(--color-line);
-  border-radius: 2px;
-  padding: 0.875rem 1rem;
-  color: var(--color-bone);
-  font-size: 0.9375rem;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
-}
-.control::placeholder { color: var(--color-bone-4); }
-.control:hover { border-color: rgba(242, 240, 235, 0.26); }
-.control:focus {
-  outline: none;
-  border-color: var(--color-signal);
-  background: rgba(255, 59, 20, 0.04);
-}
-.control:disabled { opacity: 0.45; cursor: not-allowed; }
+/* Layered so utility classes on an individual control can override it. */
+@layer components {
+  .control {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--color-line);
+    border-radius: 2px;
+    padding: 0.875rem 1rem;
+    color: var(--color-bone);
+    font-size: 0.9375rem;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+  }
+  .control::placeholder { color: var(--color-bone-4); }
+  .control:hover { border-color: rgba(242, 240, 235, 0.26); }
+  .control:focus {
+    outline: none;
+    border-color: var(--color-signal);
+    background: rgba(255, 59, 20, 0.04);
+  }
+  .control:disabled { opacity: 0.45; cursor: not-allowed; }
 
-select.control {
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238d8a84' stroke-width='1.5'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 1rem center;
-  padding-right: 2.5rem;
+  select.control {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238d8a84' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    padding-right: 2.5rem;
+  }
+  select.control option { background: #17171a; color: var(--color-bone); }
 }
-select.control option { background: #17171a; color: var(--color-bone); }
 
 /* Date inputs render a native picker icon that is black-on-black here. */
 input[type="datetime-local"]::-webkit-calendar-picker-indicator,

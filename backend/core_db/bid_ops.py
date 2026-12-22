@@ -1,10 +1,11 @@
 from sqlalchemy import insert , select , and_ , update
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from datetime import timedelta, timezone as dt_timezone
 from django.utils import timezone
 from sqlalchemy.sql import func
 from .engine import engine
 from .schemas import bids , auctions , users, auction_registrations
+from .auction_ops import _winning_bids_subquery
 
 
 def _aware(dt):
@@ -20,9 +21,38 @@ def _aware(dt):
     return dt
 
 
+def _committed_balance(conn, user_id, excluding_auction_id):
+    """
+    Money the user already owes if every other unsettled lot they lead closes
+    now. Without this the same balance could back winning bids on many lots,
+    and settlement would then be unable to collect for them.
+    """
+    winning_bids = _winning_bids_subquery()
+    query = (
+        select(func.coalesce(func.sum(winning_bids.c.winning_amount), 0))
+        .select_from(winning_bids.join(auctions, auctions.c.id == winning_bids.c.auction_id))
+        .where(
+            and_(
+                winning_bids.c.winner_id == user_id,
+                auctions.c.is_active == True,
+                auctions.c.id != excluding_auction_id,
+            )
+        )
+    )
+    return Decimal(str(conn.execute(query).scalar()))
+
+
 def place_bid(bidder_id , auction_id , bid_amount):
     # Convert bid_amount to Decimal for precise comparison
-    bid_amount = Decimal(str(bid_amount))
+    try:
+        bid_amount = Decimal(str(bid_amount))
+    except InvalidOperation:
+        return "Error: Invalid bid amount"
+    if not bid_amount.is_finite() or bid_amount <= 0:
+        return "Error: Invalid bid amount"
+    # The column stores two decimals; anything finer would round to a tie
+    if bid_amount != round(bid_amount, 2):
+        return "Error: Bid amount can have at most 2 decimal places"
     
     # Get current time in UTC timezone
     current_time = timezone.now()
@@ -62,7 +92,7 @@ def place_bid(bidder_id , auction_id , bid_amount):
                 return "ERROR : the time is not started"
 
             # Check if auction is still open
-            if current_time >= _aware(auction.end_time):
+            if not auction.is_active or current_time >= _aware(auction.end_time):
                 return "ERROR : the time is finished"
             
             # Check if bid is high enough - Convert current_highest_bid to Decimal for comparison
@@ -72,14 +102,17 @@ def place_bid(bidder_id , auction_id , bid_amount):
                 return f"Error : bid amount should be higher than {current_highest}"
             
             # Check if user has enough balance
-            user_q = select(users).where(users.c.id == bidder_id)
+            # Locked so two simultaneous bids can't both spend the same balance
+            user_q = select(users).where(users.c.id == bidder_id).with_for_update()
             user = conn.execute(user_q).first()
             if not user:
                 return "Error: User not found"
             
             user_balance = Decimal(str(user.balance or 0))
-            if user_balance < bid_amount:
-                return f"Error: Insufficient balance. Your balance: Rs {user_balance}, Required: Rs {bid_amount}"
+            committed = _committed_balance(conn, bidder_id, auction_id)
+            if user_balance - committed < bid_amount:
+                held = f" (Rs {committed} held by your other leading bids)" if committed else ""
+                return f"Error: Insufficient balance. Your balance: Rs {user_balance}{held}, Required: Rs {bid_amount}"
             
             # Finally Insert this bid into record
             conn.execute(insert(bids).values(

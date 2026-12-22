@@ -15,7 +15,7 @@ import { normalizeAuction } from '../lib/normalizeAuction';
 // socket never leaves the room silently stale:
 //   1. a websocket (authoritative, instant)
 //   2. a 5s REST poll of the lot (safety net while the socket is down)
-//   3. one REST load of the ledger on mount
+//   3. a REST load of the ledger on mount, and again after any disconnection
 //
 // The socket's payload shape varies by event type, so `readBid` accepts every
 // shape the backend has been observed to send rather than assuming one.
@@ -64,6 +64,16 @@ const readBidder = (payload) => {
   return { bidderId, bidder, time };
 };
 
+// Every accepted bid in a lot is higher than the last, so bidder + amount
+// identifies one. Merging keeps a bid seen over both REST and the socket single.
+const mergeBids = (current, incoming) => {
+  const byKey = new Map();
+  [...current, ...incoming].forEach((bid) => {
+    byKey.set(`${bid.bidderId ?? bid.bidder}:${Number(bid.amount)}`, bid);
+  });
+  return [...byKey.values()].sort((a, b) => Number(b.amount) - Number(a.amount));
+};
+
 export const useLiveAuction = (auctionId, user) => {
   const [lot, setLot] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -85,7 +95,6 @@ export const useLiveAuction = (auctionId, user) => {
   const socketRef = useRef(null);
   const reconnectRef = useRef(null);
   const eventTimerRef = useRef(null);
-  const failedAttemptsRef = useRef(0);
 
   /* ── Lot ─────────────────────────────────────────────────────────────── */
 
@@ -115,28 +124,23 @@ export const useLiveAuction = (auctionId, user) => {
 
   /* ── Ledger ──────────────────────────────────────────────────────────── */
 
-  useEffect(() => {
-    if (!auctionId) return undefined;
-    let alive = true;
-
-    getAuctionBidHistory(auctionId)
-      .then((res) => {
-        if (!alive || !Array.isArray(res.data)) return;
-        setBids(
-          res.data.map((bid) => ({
-            bidder: bid.bidder_name || `Bidder #${bid.bidder_id}`,
-            bidderId: bid.bidder_id ?? null,
-            amount: bid.amount ?? 0,
-            time: bid.bid_time || new Date().toISOString(),
-          })),
-        );
-      })
-      .catch(() => {
-        if (alive) setBids([]);
-      });
-
-    return () => { alive = false; };
+  const loadLedger = useCallback(async () => {
+    if (!auctionId) return;
+    try {
+      const res = await getAuctionBidHistory(auctionId);
+      if (!Array.isArray(res.data)) return;
+      setBids((prev) => mergeBids(prev, res.data.map((bid) => ({
+        bidder: bid.bidder_name || `Bidder #${bid.bidder_id}`,
+        bidderId: bid.bidder_id ?? null,
+        amount: bid.amount ?? 0,
+        time: bid.bid_time || new Date().toISOString(),
+      }))));
+    } catch {
+      // Keep what we have; the poll retries while the socket is down.
+    }
   }, [auctionId]);
+
+  useEffect(() => { loadLedger(); }, [loadLedger]);
 
   /* ── This user's standing bid ────────────────────────────────────────── */
 
@@ -197,6 +201,7 @@ export const useLiveAuction = (auctionId, user) => {
         const normalized = normalizeAuction(res.data);
         setLot((prev) => (prev ? { ...prev, ...normalized } : normalized));
         setCurrentBid(Number(normalized.currentBid ?? 0));
+        if (socketRef.current?.readyState !== WebSocket.OPEN) loadLedger();
       } catch {
         // A failed poll is non-fatal; the socket or the next tick recovers it.
       }
@@ -204,18 +209,21 @@ export const useLiveAuction = (auctionId, user) => {
 
     const id = setInterval(poll, 5000);
     return () => { alive = false; clearInterval(id); };
-  }, [auctionId]);
+  }, [auctionId, loadLedger]);
 
   /* ── Socket ──────────────────────────────────────────────────────────── */
 
   useEffect(() => {
     if (!auctionId) return undefined;
     let unmounted = false;
-    failedAttemptsRef.current = 0;
+    let openedBefore = false;
 
     const applyUpdate = (payload, { announce }) => {
       const amount = readBidAmount(payload);
-      if (amount !== null) setCurrentBid(amount);
+      if (amount !== null) {
+        // Broadcasts can arrive out of order; a bid never lowers the price.
+        setCurrentBid((prev) => (announce ? Math.max(prev, amount) : amount));
+      }
 
       // A full ledger snapshot replaces local history outright.
       if (Array.isArray(payload?.bids)) {
@@ -238,7 +246,7 @@ export const useLiveAuction = (auctionId, user) => {
         if (user?.id && String(bidderId) === String(user.id)) {
           setMyBid({ amount: single, time });
         }
-        setBids((prev) => [{ bidder, bidderId, amount: single ?? 0, time }, ...prev]);
+        setBids((prev) => mergeBids(prev, [{ bidder, bidderId, amount: single, time }]));
       }
 
       if (announce && amount !== null) {
@@ -254,9 +262,10 @@ export const useLiveAuction = (auctionId, user) => {
       socketRef.current = socket;
 
       socket.onopen = () => {
-        failedAttemptsRef.current = 0;
         setConnected(true);
-        setBidError('');
+        // Catch up on anything missed while disconnected.
+        if (openedBefore) loadLedger();
+        openedBefore = true;
       };
 
       socket.onmessage = (event) => {
@@ -274,7 +283,6 @@ export const useLiveAuction = (auctionId, user) => {
           }
           if (type === 'error' || data?.error) {
             setBidError(data?.message || data?.error || 'That bid was not accepted.');
-            setSubmitting(false);
             return;
           }
           if (
@@ -289,17 +297,9 @@ export const useLiveAuction = (auctionId, user) => {
       };
 
       socket.onclose = (event) => {
+        if (unmounted) return;
         setConnected(false);
-        if (event.code === 1006) {
-          failedAttemptsRef.current += 1;
-          // Only surface this after repeated failures for a signed-out visitor —
-          // on first load auth is often still resolving and the socket is
-          // expected to bounce once.
-          if (failedAttemptsRef.current >= 2 && !user?.id) {
-            setBidError('Sign in to bid on this lot.');
-          }
-        }
-        if (!unmounted && event.code !== 1000) {
+        if (event.code !== 1000) {
           reconnectRef.current = setTimeout(connect, 3000);
         }
       };
@@ -322,7 +322,7 @@ export const useLiveAuction = (auctionId, user) => {
       }
       setConnected(false);
     };
-  }, [auctionId, user?.id, isRegistered]);
+  }, [auctionId, user?.id, loadLedger]);
 
   /* ── Actions ─────────────────────────────────────────────────────────── */
 
@@ -355,25 +355,18 @@ export const useLiveAuction = (auctionId, user) => {
     }
 
     setSubmitting(true);
-    const socket = socketRef.current;
 
-    // Preferred path: hand it to the socket and let the server's broadcast be
-    // the single source of truth for what the price becomes.
-    if (socket && socket.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify({ type: 'place_bid', amount }));
-      setTimeout(() => setSubmitting(false), 600);
-      return true;
-    }
-
+    // Sent over REST rather than the socket: the reply says whether this bid
+    // was accepted, and an expired session is renewed on the way. The server
+    // still announces it to everyone in the room.
     try {
       const res = await placeBidRequest({ auction_id: auctionId, amount });
       const accepted = res.data?.amount ?? amount;
       setMyBid({ amount: accepted, time: new Date().toISOString() });
-      setCurrentBid(accepted);
-      setBids((prev) => [
+      setCurrentBid((prev) => Math.max(prev, accepted));
+      setBids((prev) => mergeBids(prev, [
         { bidder: user?.name || 'You', bidderId: user?.id ?? null, amount: accepted, time: new Date().toISOString() },
-        ...prev,
-      ]);
+      ]));
       return true;
     } catch (err) {
       setBidError(err.response?.data?.error || 'That bid was not accepted.');

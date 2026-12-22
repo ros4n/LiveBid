@@ -10,7 +10,7 @@ import { Notice } from '../components/ui/Feedback';
 const SignIn = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { refreshProfile, setUser } = useContext(AuthContext);
+  const { refreshProfile } = useContext(AuthContext);
 
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
@@ -23,13 +23,13 @@ const SignIn = () => {
     setSubmitting(true);
     setError('');
     try {
-      const res = await loginUser(form);
+      await loginUser(form);
       // Give the auth cookie a beat to land before the profile probe.
       await new Promise((resolve) => setTimeout(resolve, 120));
       const ok = await refreshProfile();
       if (!ok) {
-        const fallbackName = res.data?.user?.name || res.data?.name || form.email.split('@')[0];
-        setUser({ name: fallbackName, email: form.email });
+        setError('Signed in, but your browser did not keep the session. Allow cookies for this site and try again.');
+        return;
       }
       navigate(location.state?.from || '/', { replace: true });
     } catch (err) {

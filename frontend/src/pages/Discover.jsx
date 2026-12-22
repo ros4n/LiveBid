@@ -193,6 +193,7 @@ const Discover = () => {
             body="No lots fit these filters right now. Widen the search, or look at everything currently on the floor."
             actionLabel="Clear filters"
             actionTo="/all-auctions"
+            onAction={() => setSearchQuery('')}
           />
         ) : view === 'grid' ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

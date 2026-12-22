@@ -5,7 +5,7 @@ import { getNotifications } from "../api/auth";
 export const AppContext = createContext();
 
 export const AppProvider = ({ children }) => {
-    const { user } = useContext(AuthContext);
+    const { user, setUser } = useContext(AuthContext);
     const [selectedCategory, setSelectedCategory] = useState(0);
     const [liveFilter, setLiveFilter] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
@@ -25,20 +25,16 @@ export const AppProvider = ({ children }) => {
     const unreadCount = notifications.filter(n => !n.read).length;
 
     useEffect(() => {
-        if (!user?.id) {
-            setNotifications([]);
-            if (pollRef.current) {
-                clearInterval(pollRef.current);
-                pollRef.current = null;
-            }
-            return;
-        }
+        if (!user?.id) return;
 
         const storageKey = `notif_last_checked_${user.id}`;
         const initialSince = localStorage.getItem(storageKey);
         lastCheckedRef.current = initialSince ? new Date(initialSince) : null;
 
         const fetchNotifications = async () => {
+            // Overlap the windows slightly so nothing created mid-request is
+            // skipped; repeats are dropped by id below.
+            const checkedAt = new Date(Date.now() - 10_000);
             try {
                 const since = lastCheckedRef.current ? lastCheckedRef.current.toISOString() : null;
                 const res = await getNotifications(user.id, since);
@@ -62,11 +58,11 @@ export const AppProvider = ({ children }) => {
                         return [...incoming, ...prev];
                     });
                 }
-                const now = new Date();
-                lastCheckedRef.current = now;
-                localStorage.setItem(storageKey, now.toISOString());
-            } catch {
-
+                lastCheckedRef.current = checkedAt;
+                localStorage.setItem(storageKey, checkedAt.toISOString());
+            } catch (err) {
+                // Other failures are retried on the next tick
+                if (err.response?.status === 401) setUser(null);
             }
         };
 
@@ -78,8 +74,9 @@ export const AppProvider = ({ children }) => {
                 clearInterval(pollRef.current);
                 pollRef.current = null;
             }
+            setNotifications([]);
         };
-    }, [user?.id]);
+    }, [user?.id, setUser]);
 
     return (
         <AppContext.Provider value={{

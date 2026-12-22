@@ -1,5 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Check } from '@phosphor-icons/react';
 import { AuthContext } from '../context/AuthContext';
@@ -33,7 +33,6 @@ const EMPTY = {
 
 /** Consignment, staged like a real listing flow instead of one long form. */
 const Sell = () => {
-  const navigate = useNavigate();
   const { user } = useContext(AuthContext);
 
   const [step, setStep] = useState(1);
@@ -216,6 +215,7 @@ const Sell = () => {
                   required
                   value={form.title}
                   onChange={set('title')}
+                  maxLength={255}
                   placeholder="Leica M6 rangefinder, 1988"
                   error={form.title ? undefined : undefined}
                   hint="What a bidder would search for."
@@ -226,6 +226,8 @@ const Sell = () => {
                   rows={7}
                   value={form.description}
                   onChange={set('description')}
+                  maxLength={500}
+                  hint={`${form.description.length} / 500`}
                   placeholder="Condition, provenance, what's included, anything a serious bidder should know."
                 />
                 <SelectField
