@@ -28,8 +28,12 @@ client.interceptors.request.use((config) => {
     return config;
 });
 
-// Centralized 401 handling - treat as "not logged in"
-// Can be extended later to retry with /refresh/ endpoint
+// The access cookie lasts 20 minutes and the refresh cookie 10 days. On a 401,
+// renew the session once and replay the request. Requests that fail together
+// share one refresh call.
+let refreshInFlight = null;
+const NO_REFRESH = ['/login/', '/admin/login/', '/register/', '/logout/', '/token/refresh/'];
+
 client.interceptors.response.use(
     (response) => {
         if (response.data?.csrf_token) {
@@ -37,12 +41,18 @@ client.interceptors.response.use(
         }
         return response;
     },
-    (error) => {
-        if (error.response?.status === 401) {
-            // User is not authenticated - let calling code handle redirect
-            console.warn('Authentication required - user not logged in');
+    async (error) => {
+        const { config, response } = error;
+        if (response?.status !== 401 || !config || config.retried || NO_REFRESH.includes(config.url)) {
+            throw error;
         }
-        return Promise.reject(error);
+        try {
+            refreshInFlight ??= client.post('/token/refresh/').finally(() => { refreshInFlight = null; });
+            await refreshInFlight;
+        } catch {
+            throw error; // The session is really over; report the original 401
+        }
+        return client({ ...config, retried: true });
     }
 );
 

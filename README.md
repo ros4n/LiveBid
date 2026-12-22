@@ -119,7 +119,9 @@ Enforced server-side (API + data layer):
 - Sellers cannot bid on their own auctions
 - User must register for an auction before bidding
 - Bid must be greater than `current_highest_bid`
-- Bidder must have sufficient balance
+- Bidder must have sufficient balance, after setting aside what they owe on other lots they currently lead
+- Bids and prices have at most 2 decimal places
+- Starting price can only be changed before the first bid
 - Auction must be within valid time window (`start_time <= now < end_time`)
 - Expired auctions can be closed in batch (`close_expired_auctions`) with winner/seller balance settlement
 - Winner tie-break: latest bid wins among equal highest bids
@@ -221,8 +223,8 @@ Base URL (local): `http://localhost:8000/api/`
 
 ## 1) Clone repository 
 ```bash
-git clone git@github.com:prashant7738/ProjectBiddingDBMS.git
-cd BiddingDBMS
+git clone https://github.com/ros4n/LiveBid.git
+cd LiveBid
 ```
 
 ## 2) Backend setup
@@ -245,7 +247,7 @@ Update `.env` values (see [Environment Variables](#environment-variables)).
 python create_table.py
 ```
 
-> `create_table.py` currently runs `drop_all()` then `create_all()`. Use carefully: it resets tables.
+> `create_table.py` only creates missing tables and seeds the default categories if there are none, so it is safe to re-run. It exits with an error if the database is unreachable.
 
 ### Run backend
 ```bash
@@ -253,6 +255,13 @@ python manage.py runserver
 ```
 
 Backend runs at `http://localhost:8000`.
+
+### Run backend tests
+```bash
+python manage.py test
+```
+
+Needs a local PostgreSQL user that may create databases: tests run in a separate `test_*` database, never in the one named by `DATABASE_URL`.
 
 ## 3) Frontend setup
 From project root:
@@ -354,7 +363,7 @@ BiddingDBMS/
 │   ├── api/                 # DRF views, auth views, websocket consumer, routing
 │   ├── core_db/             # SQLAlchemy Core engine, schemas, query operations
 │   ├── project_main/        # Django settings, ASGI/WSGI, URL config
-│   ├── create_table.py      # SQLAlchemy schema bootstrap (drop/create)
+│   ├── create_table.py      # SQLAlchemy schema bootstrap (idempotent)
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/

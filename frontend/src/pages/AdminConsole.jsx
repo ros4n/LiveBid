@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, Trash, PencilSimple, ArrowsClockwise } from '@phosphor-icons/react';
+import { AuthContext } from '../context/AuthContext';
 import {
   closeExpiredAuctions,
   deleteAdminAuction,
@@ -75,6 +76,7 @@ const Sparkline = ({ data, empty }) => {
 
 const AdminConsole = () => {
   const navigate = useNavigate();
+  const { logout } = useContext(AuthContext);
   const [tab, setTab] = useState('auctions');
 
   const [rows, setRows] = useState([]);
@@ -98,6 +100,11 @@ const AdminConsole = () => {
     localStorage.removeItem('adminUser');
     navigate('/admin/login');
   }, [navigate]);
+
+  const signOut = async () => {
+    await logout();
+    bounceToLogin();
+  };
 
   const loadAuctions = useCallback(async () => {
     setLoading(true);
@@ -251,7 +258,7 @@ const AdminConsole = () => {
                   </button>
                 ))}
               </nav>
-              <Button variant="ghost" size="sm" onClick={bounceToLogin}>Sign out</Button>
+              <Button variant="ghost" size="sm" onClick={signOut}>Sign out</Button>
             </div>
           </div>
         </Container>

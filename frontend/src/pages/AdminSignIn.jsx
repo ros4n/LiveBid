@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AuthContext } from '../context/AuthContext';
 import { loginAdmin } from '../api/auth';
 import { AuthShell } from '../components/layout/AuthShell';
 import { Button } from '../components/ui/Button';
@@ -8,6 +9,7 @@ import { Notice } from '../components/ui/Feedback';
 
 const AdminSignIn = () => {
   const navigate = useNavigate();
+  const { refreshProfile } = useContext(AuthContext);
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -23,6 +25,7 @@ const AdminSignIn = () => {
       const adminUser = res.data?.user || { email: form.email, name: 'Admin', role: 'admin' };
       localStorage.setItem('adminToken', 'admin-session');
       localStorage.setItem('adminUser', JSON.stringify(adminUser));
+      await refreshProfile();
       navigate('/admin/dashboard');
     } catch (err) {
       setError(err.response?.data?.error || 'Those credentials were not accepted.');

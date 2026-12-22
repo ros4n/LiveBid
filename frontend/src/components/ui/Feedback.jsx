@@ -55,12 +55,12 @@ export const Notice = ({ tone = 'info', children, className = '' }) => {
 };
 
 /** Empty states say what the surface is for and give one way to fill it. */
-export const EmptyState = ({ title, body, actionLabel, actionTo, className = '' }) => (
+export const EmptyState = ({ title, body, actionLabel, actionTo, onAction, className = '' }) => (
   <div className={`border border-dashed border-line px-8 py-20 text-center ${className}`}>
     <h3 className="display text-3xl text-bone">{title}</h3>
     {body && <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-bone-3">{body}</p>}
     {actionLabel && actionTo && (
-      <ActionLink to={actionTo} variant="ghost" size="md" className="mt-8">
+      <ActionLink to={actionTo} onClick={onAction} variant="ghost" size="md" className="mt-8">
         {actionLabel}
       </ActionLink>
     )}

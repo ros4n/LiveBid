@@ -40,7 +40,7 @@ const Results = () => {
   }, [lots, query, sort]);
 
   const totals = useMemo(() => {
-    const hammer = lots.reduce((sum, lot) => sum + Number(lot.currentBid || 0), 0);
+    const hammer = lots.reduce((sum, lot) => sum + (lot.bidCount ? Number(lot.currentBid || 0) : 0), 0);
     const best = lots.reduce((max, lot) => Math.max(max, gainOf(lot)), 0);
     return { hammer, best };
   }, [lots]);

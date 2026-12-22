@@ -6,13 +6,17 @@ import { remaining } from '../lib/format';
 export const useCountdown = (endValue, onEnd) => {
   const endTs = endValue ? new Date(endValue).getTime() : 0;
   const [time, setTime] = useState(() => remaining(endValue));
+  const [trackedEnd, setTrackedEnd] = useState(endTs);
+  if (trackedEnd !== endTs) {
+    setTrackedEnd(endTs);
+    setTime(remaining(endTs || null));
+  }
+
   const onEndRef = useRef(onEnd);
-  onEndRef.current = onEnd;
+  useEffect(() => { onEndRef.current = onEnd; }, [onEnd]);
 
   useEffect(() => {
-    const first = remaining(endTs || null);
-    setTime(first);
-    if (!endTs || first.ended) return;
+    if (!endTs || remaining(endTs).ended) return undefined;
 
     const id = setInterval(() => {
       const next = remaining(endTs);

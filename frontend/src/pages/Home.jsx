@@ -20,7 +20,7 @@ import { ImagePlaceholder } from '../components/ui/Form';
 /* ── Hero ─────────────────────────────────────────────────────────────── */
 
 const FeaturedLot = ({ lot }) => {
-  const tilt = usePointerTilt(5);
+  const { ref, rotateX, rotateY, shiftX, shiftY, onMouseMove, onMouseLeave } = usePointerTilt(5);
 
   if (!lot) {
     return (
@@ -39,20 +39,20 @@ const FeaturedLot = ({ lot }) => {
     >
       <Link
         to={`/auctionPage/${lot.id}`}
-        ref={tilt.ref}
-        onMouseMove={tilt.onMouseMove}
-        onMouseLeave={tilt.onMouseLeave}
+        ref={ref}
+        onMouseMove={onMouseMove}
+        onMouseLeave={onMouseLeave}
         className="group block"
       >
         <motion.div
-          style={{ rotateX: tilt.rotateX, rotateY: tilt.rotateY, transformStyle: 'preserve-3d' }}
+          style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
           className="relative h-[clamp(18rem,44dvh,28rem)] overflow-hidden bg-paper-3"
         >
           {lot.image ? (
             <motion.img
               src={lot.image}
               alt={lot.name}
-              style={{ x: tilt.shiftX, y: tilt.shiftY }}
+              style={{ x: shiftX, y: shiftY }}
               className="h-[104%] w-[104%] -translate-x-[2%] -translate-y-[2%] object-cover"
             />
           ) : (

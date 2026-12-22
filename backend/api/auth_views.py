@@ -190,6 +190,16 @@ class RegisterView(APIView):
                 {"error": "name, email, and password are required"},
                 status=status.HTTP_400_BAD_REQUEST
             )
+        if not all(isinstance(value, str) for value in (name, email, password)):
+            return Response(
+                {"error": "name, email, and password must be text"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        if len(name) > 50 or len(email) > 100:
+            return Response(
+                {"error": "Name can be at most 50 characters and email at most 100"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         
         try:
             # Register the user with initial balance of 5000.0 (Rs 5000)

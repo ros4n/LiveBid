@@ -1,19 +1,19 @@
-from decimal import Decimal
-
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from rest_framework import exceptions
+from rest_framework_simplejwt.exceptions import InvalidToken
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from core_db.auction_ops import get_auction_by_id, is_user_registered_for_auction
 from core_db.bid_ops import place_bid
 from .authenticate import SQLAlchemyJWTAuthentication
+from .live import auction_group, bid_event
 
 
 class AuctionBidConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
         self.auction_id = int(self.scope['url_route']['kwargs']['auction_id'])
-        self.group_name = f"auction_{self.auction_id}"
+        self.group_name = auction_group(self.auction_id)
         self.user = None
         self.can_bid = False
 
@@ -24,16 +24,13 @@ class AuctionBidConsumer(AsyncJsonWebsocketConsumer):
         if token:
             try:
                 self.user = await self._get_user_from_token(token)
-            except exceptions.AuthenticationFailed:
-                await self.close(code=4401)
-                return
+            except (exceptions.AuthenticationFailed, InvalidToken):
+                # Rooms are public to watch, so an expired session is treated
+                # as a spectator instead of being refused the connection.
+                self.user = None
 
-            is_registered = await database_sync_to_async(is_user_registered_for_auction)(
-                self.user.id,
-                self.auction_id,
-            )
-            if is_registered:
-                self.can_bid = True
+        if self.user:
+            self.can_bid = await self._is_registered()
 
         await self.channel_layer.group_add(self.group_name, self.channel_name)
         await self.accept()
@@ -64,6 +61,10 @@ class AuctionBidConsumer(AsyncJsonWebsocketConsumer):
             await self.send_json({"type": "error", "message": "Login required to place bids"})
             return
 
+        # Registration may have happened after this socket was opened
+        if not self.can_bid:
+            self.can_bid = await self._is_registered()
+
         if not self.can_bid:
             await self.send_json({"type": "error", "message": "Register for this auction to place bids"})
             return
@@ -91,19 +92,15 @@ class AuctionBidConsumer(AsyncJsonWebsocketConsumer):
 
         if result.startswith("Success"):
             auction = await database_sync_to_async(get_auction_by_id)(self.auction_id)
-            username = self._resolve_username()
-            payload = {
-                "type": "bid_update",
-                "auction_id": self.auction_id,
-                "bidder_id": self.user.id,
-                "bidder_name": username,
-                "username": username,
-                "amount": amount,
-                "current_highest_bid": float(auction.get("current_highest_bid") if auction else amount),
-            }
             await self.channel_layer.group_send(
                 self.group_name,
-                {"type": "broadcast_bid", "payload": payload},
+                bid_event(
+                    self.auction_id,
+                    self.user.id,
+                    self._resolve_username(),
+                    amount,
+                    auction["current_highest_bid"] if auction else amount,
+                ),
             )
         else:
             # Send error with current auction state so client can correct UI
@@ -116,6 +113,12 @@ class AuctionBidConsumer(AsyncJsonWebsocketConsumer):
 
     async def broadcast_bid(self, event):
         await self.send_json(event["payload"])
+
+    async def _is_registered(self):
+        return await database_sync_to_async(is_user_registered_for_auction)(
+            self.user.id,
+            self.auction_id,
+        )
 
     def _get_token_from_cookies(self):
         headers = dict(self.scope.get("headers", []))

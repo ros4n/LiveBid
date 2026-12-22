@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BookmarkSimple } from '@phosphor-icons/react';
 import { myBids, winItems } from '../../api/auth';
 import { normalizeAuction } from '../../lib/normalizeAuction';
-import { money, saleDate } from '../../lib/format';
+import { money } from '../../lib/format';
 import { LotCard } from '../auction/Lot';
 import { LotCardSkeleton, EmptyState, Notice } from '../ui/Feedback';
 
@@ -123,4 +123,3 @@ export const SavedPanel = ({ watchlist }) => {
   );
 };
 
-export { useUserLots, saleDate };

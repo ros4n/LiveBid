@@ -83,12 +83,11 @@ export const Tag = ({ children, tone = 'default', className = '' }) => {
 
 /** Status derived from the lot's own clock, so it can't disagree with the row. */
 export const LotStatus = ({ lot, className = '' }) => {
-  const now = Date.now();
-  const start = new Date(lot.startTime).getTime();
-  const end = new Date(lot.endTime).getTime();
+  const upcoming = !useCountdown(lot.startTime).ended;
+  const { ended } = useCountdown(lot.endTime);
 
-  if (lot.isLive && end > now) return <LiveTag className={className} />;
-  if (start > now) return <Tag className={className}>Upcoming</Tag>;
+  if (lot.isLive && !ended) return <LiveTag className={className} />;
+  if (upcoming) return <Tag className={className}>Upcoming</Tag>;
   return <Tag className={className}>Closed</Tag>;
 };
 

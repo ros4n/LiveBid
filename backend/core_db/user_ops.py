@@ -52,6 +52,8 @@ def register_user(name , email , raw_password , initial_balance = 0.0):
 
 
 def authenticate_user(email , typed_pass):
+    if not isinstance(email, str) or not isinstance(typed_pass, str):
+        return None
     
     with engine.connect() as conn:
         query = select(users).where(users.c.email == email)

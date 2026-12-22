@@ -17,6 +17,7 @@ class AuctionSerializer(serializers.Serializer):
     seller_name = serializers.CharField(required=False, allow_null=True)
     winner_name = serializers.CharField(required=False, allow_null=True)
     category_id = serializers.IntegerField(required=False, allow_null=True)
+    category_name = serializers.CharField(required=False, allow_null=True)
     title = serializers.CharField()
     description = serializers.CharField()
     image_url = serializers.CharField(required=False, allow_null=True, allow_blank=True)

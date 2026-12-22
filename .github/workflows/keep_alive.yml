@@ -11,5 +11,8 @@ jobs:
     steps:
       - name: Send keep-alive request
         run: |
-          curl -i -H "X-Cron-Key: ${{ secrets.CRON_SECRET }}" \
-          https://livebiddingnp.onrender.com/api/keep-alive/
+          # --fail: a suspended or broken backend must fail the job, not pass silently.
+          # The long timeout covers a cold start.
+          curl --fail-with-body --silent --show-error --max-time 120 \
+            -H "X-Cron-Key: ${{ secrets.CRON_SECRET }}" \
+            https://projectbiddingdbms.onrender.com/api/keep-alive/

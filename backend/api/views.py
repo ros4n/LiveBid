@@ -1,6 +1,6 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from core_db.auction_ops import get_active_auctions , get_ended_auctions, get_auctions_by_seller, create_auction, register_user_for_auction, is_user_registered_for_auction, get_auction_registrations, get_auction_by_id, get_all_auctions_admin, delete_auction, update_auction, close_expired_auctions
+from core_db.auction_ops import get_active_auctions , get_ended_auctions, get_auctions_by_seller, create_auction, register_user_for_auction, is_user_registered_for_auction, get_auction_registrations, get_auction_by_id, get_all_auctions_admin, delete_auction, update_auction, close_expired_auctions, category_exists
 from core_db.user_ops import get_all_users, update_user_balance, delete_user_by_id
 from .serializers import AuctionSerializer ,AdminAuctionSerializer, UserSerializer
 from rest_framework import status
@@ -25,6 +25,12 @@ from .paginations import StandardResultsSetPagination
 from .authenticate import SQLAlchemyJWTAuthentication
 from rest_framework.permissions import IsAuthenticated
 from .permissions import IsAdminUser
+from .live import broadcast_bid
+
+# Column sizes in core_db/schemas.py
+LOT_TEXT_LIMITS = {"title": 255, "description": 500}
+MAX_PRICE = Decimal("9999999999.99")
+MAX_BALANCE = Decimal("99999999.99")
 
 
 def error_response(message, http_status, code=None):
@@ -49,9 +55,31 @@ def parse_positive_decimal(value, field_name):
         parsed = Decimal(str(value))
     except (InvalidOperation, TypeError, ValueError):
         raise ValueError(f"Invalid {field_name}")
+    if not parsed.is_finite():
+        raise ValueError(f"Invalid {field_name}")
     if parsed <= 0:
         raise ValueError(f"{field_name} must be greater than 0")
+    if parsed > MAX_PRICE:
+        raise ValueError(f"{field_name} is too large")
+    if parsed != round(parsed, 2):
+        raise ValueError(f"{field_name} can have at most 2 decimal places")
     return parsed
+
+
+def parse_text(value, field_name, max_length):
+    text = value.strip() if isinstance(value, str) else ""
+    if not text:
+        raise ValueError(f"Missing {field_name}")
+    if len(text) > max_length:
+        raise ValueError(f"{field_name} can be at most {max_length} characters")
+    return text
+
+
+def parse_category_id(value):
+    category_id = parse_positive_int(value, "category_id")
+    if not category_exists(category_id):
+        raise ValueError("Unknown category_id")
+    return category_id
 
 
 def parse_iso_datetime(value, field_name):
@@ -88,8 +116,8 @@ class CreateAuction(APIView):
 
     def post(self, request):
         seller_id = getattr(request.user, 'id', None)
-        title = (request.data.get('title') or '').strip()
-        description = (request.data.get('description') or '').strip()
+        title = request.data.get('title')
+        description = request.data.get('description')
         category_id = request.data.get('category_id')
         starting_price = request.data.get('starting_price')
         start_time = request.data.get('start_time')
@@ -103,7 +131,9 @@ class CreateAuction(APIView):
             return error_response("Missing information", status.HTTP_400_BAD_REQUEST, "VALIDATION_ERROR")
 
         try:
-            category_id = parse_positive_int(category_id, "category_id")
+            title = parse_text(title, "title", LOT_TEXT_LIMITS["title"])
+            description = parse_text(description, "description", LOT_TEXT_LIMITS["description"])
+            category_id = parse_category_id(category_id)
             starting_price = parse_positive_decimal(starting_price, "starting_price")
         except ValueError as exc:
             return error_response(str(exc), status.HTTP_400_BAD_REQUEST, "VALIDATION_ERROR")
@@ -118,6 +148,8 @@ class CreateAuction(APIView):
             
             if start_dt >= end_dt:
                 return error_response("Start time must be before end time", status.HTTP_400_BAD_REQUEST, "VALIDATION_ERROR")
+            if end_dt <= timezone.now():
+                return error_response("End time must be in the future", status.HTTP_400_BAD_REQUEST, "VALIDATION_ERROR")
         except ValueError as exc:
             return error_response(str(exc), status.HTTP_400_BAD_REQUEST, "VALIDATION_ERROR")
 
@@ -151,9 +183,9 @@ class CreateAuction(APIView):
                 except Exception:
                     return error_response("Image upload failed", status.HTTP_400_BAD_REQUEST, "IMAGE_UPLOAD_FAILED")
 
-        result = create_auction(seller_id, title, description, category_id, float(starting_price), end_dt, start_dt, image_url)
+        auction_id = create_auction(seller_id, title, description, category_id, starting_price, end_dt, start_dt, image_url)
 
-        return Response({"message": result, "image_url": image_url} , status=status.HTTP_201_CREATED)
+        return Response({"message": "Auction created", "id": auction_id, "image_url": image_url} , status=status.HTTP_201_CREATED)
 
 
 # class KeepAliveView(APIView):
@@ -259,8 +291,11 @@ class PlaceBidView(APIView):
         result = place_bid(bidder_id, auction_id, amount)
         
         # 4. Handle the response
-        if "Success" in result:
-            return Response({"message": result}, status=status.HTTP_201_CREATED)
+        if result.startswith("Success"):
+            bidder_name = request.user.name or f"Bidder #{bidder_id}"
+            auction = get_auction_by_id(auction_id)
+            broadcast_bid(auction_id, bidder_id, bidder_name, amount, auction["current_highest_bid"] if auction else amount)
+            return Response({"message": result, "amount": float(amount)}, status=status.HTTP_201_CREATED)
         else:
             return error_response(result, status.HTTP_400_BAD_REQUEST, "BID_REJECTED")
         
@@ -329,39 +364,32 @@ class MyAuctionView(APIView):
         
         # Prepare update data
         update_data = {}
-        if 'title' in request.data:
-            update_data['title'] = request.data['title']
-        if 'description' in request.data:
-            update_data['description'] = request.data['description']
-        if 'category_id' in request.data:
-            try:
-                update_data['category_id'] = parse_positive_int(request.data['category_id'], "category_id")
-            except ValueError as exc:
-                return error_response(str(exc), status.HTTP_400_BAD_REQUEST, "VALIDATION_ERROR")
-        if 'starting_price' in request.data:
-            try:
-                update_data['starting_price'] = float(parse_positive_decimal(request.data['starting_price'], "starting_price"))
-            except ValueError as exc:
-                return error_response(str(exc), status.HTTP_400_BAD_REQUEST, "VALIDATION_ERROR")
-        if 'end_time' in request.data:
-            update_data['end_time'] = request.data['end_time']
-        if 'start_time' in request.data:
-            update_data['start_time'] = request.data['start_time']
-        
-        # Validate start_time and end_time if both are being updated
         try:
-            start_time_str = update_data.get('start_time') or auction.get('start_time')
-            end_time_str = update_data.get('end_time') or auction.get('end_time')
-            
-            if start_time_str and end_time_str:
-                start_dt = parse_iso_datetime(start_time_str, "start_time")
-                end_dt = parse_iso_datetime(end_time_str, "end_time")
-                
-                if start_dt >= end_dt:
-                    return error_response("Start time must be before end time", status.HTTP_400_BAD_REQUEST, "VALIDATION_ERROR")
+            for field, max_length in LOT_TEXT_LIMITS.items():
+                if field in request.data:
+                    update_data[field] = parse_text(request.data[field], field, max_length)
+            if 'category_id' in request.data:
+                update_data['category_id'] = parse_category_id(request.data['category_id'])
+            if 'starting_price' in request.data:
+                starting_price = parse_positive_decimal(request.data['starting_price'], "starting_price")
+                if starting_price != auction['starting_price']:
+                    if auction.get('bid_count'):
+                        raise ValueError("Starting price cannot change once bidding has begun")
+                    update_data['starting_price'] = starting_price
+                    # With no bids the standing price is the starting price
+                    update_data['current_highest_bid'] = starting_price
+            for field in ('start_time', 'end_time'):
+                if field in request.data:
+                    update_data[field] = parse_iso_datetime(request.data[field], field)
+
+            if update_data.get('start_time', auction['start_time']) >= update_data.get('end_time', auction['end_time']):
+                raise ValueError("Start time must be before end time")
         except ValueError as exc:
             return error_response(str(exc), status.HTTP_400_BAD_REQUEST, "VALIDATION_ERROR")
-        
+
+        if not update_data:
+            return Response(AuctionSerializer(auction).data, status=status.HTTP_200_OK)
+
         updated_auction = update_auction(auction_id, **update_data)
         if updated_auction:
             serializer = AuctionSerializer(updated_auction)
@@ -624,10 +652,14 @@ class AdminUserUpdateView(APIView):
             return error_response("Balance is required", status.HTTP_400_BAD_REQUEST, "VALIDATION_ERROR")
         
         try:
-            new_balance = float(new_balance)
+            new_balance = Decimal(str(new_balance))
+            if not new_balance.is_finite():
+                raise ValueError
             if new_balance < 0:
                 return error_response("Balance cannot be negative", status.HTTP_400_BAD_REQUEST, "VALIDATION_ERROR")
-        except (ValueError, TypeError):
+            if new_balance > MAX_BALANCE:
+                return error_response("Balance is too large", status.HTTP_400_BAD_REQUEST, "VALIDATION_ERROR")
+        except (InvalidOperation, ValueError, TypeError):
             return error_response("Invalid balance value", status.HTTP_400_BAD_REQUEST, "VALIDATION_ERROR")
         
         user = update_user_balance(user_id, new_balance)
@@ -659,7 +691,10 @@ class NotificationsView(APIView):
             return unauthorized
 
         since = request.query_params.get('since')
-        since_dt = parse_datetime(since) if since else None
+        try:
+            since_dt = parse_iso_datetime(since, "since") if since else None
+        except ValueError as exc:
+            return error_response(str(exc), status.HTTP_400_BAD_REQUEST, "VALIDATION_ERROR")
 
         data = get_user_notifications(user_id, since_dt)
         return Response(data, status=status.HTTP_200_OK)

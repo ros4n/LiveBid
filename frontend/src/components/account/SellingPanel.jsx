@@ -98,8 +98,7 @@ export const SellingPanel = ({ user }) => {
       if (String(draft.category_id) !== String(selected.category_id)) changes.category_id = parseInt(draft.category_id, 10);
       if (String(draft.starting_price) !== String(selected.starting_price)) changes.starting_price = parseFloat(draft.starting_price);
       if (draft.end_time) {
-        const nextEnd = new Date(draft.end_time).toISOString();
-        if (nextEnd !== new Date(selected.end_time).toISOString()) changes.end_time = nextEnd;
+        if (draft.end_time !== toLocalInput(selected.end_time)) changes.end_time = new Date(draft.end_time).toISOString();
       }
 
       const res = await updateMyAuction(user.id, selected.id, changes);
@@ -136,6 +135,8 @@ export const SellingPanel = ({ user }) => {
       </div>
     );
   }
+
+  if (!rows.length && error) return <Notice tone="error">{error}</Notice>;
 
   if (!rows.length) {
     return (
@@ -244,12 +245,14 @@ export const SellingPanel = ({ user }) => {
             label="Lot title"
             value={draft.title}
             onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+            maxLength={255}
           />
           <TextArea
             label="Catalogue note"
             rows={4}
             value={draft.description}
             onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+            maxLength={500}
           />
           <div className="grid gap-6 sm:grid-cols-2">
             <SelectField

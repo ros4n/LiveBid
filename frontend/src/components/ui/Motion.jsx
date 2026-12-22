@@ -1,6 +1,6 @@
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { useRef } from 'react';
-import { EASE, revealUp, stagger, staggerItem } from '../../lib/motion';
+import { EASE, stagger, staggerItem } from '../../lib/motion';
 
 /** Standard scroll reveal. Everything editorial on the page enters this way. */
 export const Reveal = ({ as: Tag = 'div', delay = 0, y = 28, className = '', children, ...rest }) => {
@@ -91,4 +91,3 @@ export const Parallax = ({ amount = 40, className = '', children }) => {
   );
 };
 
-export { revealUp };

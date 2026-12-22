@@ -60,6 +60,12 @@ def _winning_bids_subquery():
 
     return winning_bids
 
+def category_exists(category_id):
+    with engine.connect() as conn:
+        query = select(categories.c.id).where(categories.c.id == category_id)
+        return conn.execute(query).first() is not None
+
+
 def create_auction(seller_id , title , description, category_id, starting_price , end_time,start_time=None, image_url=None ):
     # If start_time is not provided, use current time
     if start_time is None:
@@ -80,7 +86,7 @@ def create_auction(seller_id , title , description, category_id, starting_price 
         )
         result = conn.execute(stmt)
         conn.commit()
-        return f"Sucess! Auction id: {result.inserted_primary_key[0]}"
+        return result.inserted_primary_key[0]
     
     
     
@@ -314,61 +320,55 @@ def get_all_auctions_admin():
 # This fuction is a maintiance type function which set is_active to false if the time is finished for the auciton 
 def close_expired_auctions():
     with engine.connect() as conn:
-        now = timezone.now()
-        winning_bids = _winning_bids_subquery()
-
-        ended_query = (
-            select(
-                auctions.c.id,
-                auctions.c.seller_id,
-                winning_bids.c.winner_id,
-                winning_bids.c.winning_amount
-            )
-            .select_from(
-                auctions.outerjoin(winning_bids, auctions.c.id == winning_bids.c.auction_id)
-            )
-            .where(
-                and_(
-                    auctions.c.end_time < now,
-                    auctions.c.is_active == True
-                )
-            )
-        )
-
-        closed_count = 0
         with conn.begin():
-            for row in conn.execute(ended_query):
-                auction_id = row.id
-                seller_id = row.seller_id
-                winner_id = row.winner_id
-                winning_amount = row.winning_amount
-
-                # Settle balances if there is a winner
-                if winner_id and winning_amount:
-                    buyer_balance = conn.execute(
-                        select(users.c.balance).where(users.c.id == winner_id)
-                    ).scalar()
-
-                    if buyer_balance is not None and buyer_balance >= winning_amount:
-                        conn.execute(
-                            update(users)
-                            .where(users.c.id == winner_id)
-                            .values(balance=users.c.balance - winning_amount)
-                        )
-                        conn.execute(
-                            update(users)
-                            .where(users.c.id == seller_id)
-                            .values(balance=users.c.balance + winning_amount)
-                        )
-
-                conn.execute(
-                    update(auctions)
-                    .where(auctions.c.id == auction_id)
-                    .values(is_active=False)
+            # Lock the rows being settled: the keep-alive ping and an admin can
+            # run this at the same time, and each lot must be paid for once.
+            expired = conn.execute(
+                select(auctions.c.id, auctions.c.seller_id)
+                .where(
+                    and_(
+                        auctions.c.end_time <= timezone.now(),
+                        auctions.c.is_active == True
+                    )
                 )
-                closed_count += 1
+                .order_by(auctions.c.id)
+                .with_for_update(skip_locked=True)
+            ).fetchall()
 
-        return closed_count
+            if not expired:
+                return 0
+
+            auction_ids = [row.id for row in expired]
+            winning_bids = _winning_bids_subquery()
+            winners = {
+                row.auction_id: row
+                for row in conn.execute(
+                    select(winning_bids).where(winning_bids.c.auction_id.in_(auction_ids))
+                )
+            }
+
+            for row in expired:
+                win = winners.get(row.id)
+                if not win:
+                    continue
+
+                # The balance condition is part of the UPDATE so it can't go stale
+                paid = conn.execute(
+                    update(users)
+                    .where(and_(users.c.id == win.winner_id, users.c.balance >= win.winning_amount))
+                    .values(balance=users.c.balance - win.winning_amount)
+                )
+                if paid.rowcount:
+                    conn.execute(
+                        update(users)
+                        .where(users.c.id == row.seller_id)
+                        .values(balance=users.c.balance + win.winning_amount)
+                    )
+
+            conn.execute(
+                update(auctions).where(auctions.c.id.in_(auction_ids)).values(is_active=False)
+            )
+            return len(expired)
 
 
 def delete_auction(auction_id):
