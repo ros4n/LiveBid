@@ -23,20 +23,22 @@ export const Reveal = ({ as: Tag = 'div', delay = 0, y = 28, className = '', chi
   );
 };
 
-/** Display type that wipes up from behind a mask, line by line. */
+/** Display type that wipes up from behind a mask, line by line.
+    Display leading is tighter than the glyphs, so each mask is padded to clear
+    ascenders and descenders, with negative margins to keep the lines tight. */
 export const RevealLines = ({ lines, className = '', lineClassName = '', delay = 0 }) => {
   const reduce = useReducedMotion();
 
   return (
     <span className={className}>
       {lines.map((line, index) => (
-        <span key={line} className="block overflow-hidden">
+        <span key={line} className="-mb-[0.3em] -mt-[0.2em] block overflow-hidden pb-[0.3em] pt-[0.2em]">
           {reduce ? (
             <span className={`block ${lineClassName}`}>{line}</span>
           ) : (
             <motion.span
               className={`block ${lineClassName}`}
-              initial={{ y: '110%' }}
+              initial={{ y: '160%' }}
               animate={{ y: '0%' }}
               transition={{ duration: 0.9, ease: EASE, delay: delay + index * 0.09 }}
             >
