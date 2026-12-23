@@ -8,11 +8,22 @@ on:
 jobs:
   ping_server:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Send keep-alive request
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          URL: https://projectbiddingdbms.onrender.com/api/keep-alive/
+          RETRY_DELAY: 30
         run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::The CRON_SECRET repository secret is not set. It must match CRON_SECRET on Render."
+            exit 1
+          fi
           # --fail: a suspended or broken backend must fail the job, not pass silently.
-          # The long timeout covers a cold start.
+          # The long timeout covers a cold start. --retry covers the temporary 429/5xx
+          # Render's router can return while the service is asleep; a 401 is not retried.
           curl --fail-with-body --silent --show-error --max-time 120 \
-            -H "X-Cron-Key: ${{ secrets.CRON_SECRET }}" \
-            https://projectbiddingdbms.onrender.com/api/keep-alive/
+            --retry 5 --retry-delay "$RETRY_DELAY" --retry-max-time 300 \
+            -H "X-Cron-Key: $CRON_SECRET" \
+            "$URL"
