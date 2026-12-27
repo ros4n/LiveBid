@@ -4,8 +4,7 @@ import { MagnifyingGlass, Rows, SquaresFour } from '@phosphor-icons/react';
 import { AppContext } from '../context/AppContext';
 import { useAuctions } from '../hooks/useAuctions';
 import { CATEGORIES, CATEGORY_OPTIONS } from '../lib/categories';
-import { Container } from '../components/layout/Section';
-import { Reveal } from '../components/ui/Motion';
+import { Container, PageTitle } from '../components/layout/Section';
 import { LotCardSkeleton, LotRowSkeleton, Notice, EmptyState } from '../components/ui/Feedback';
 import { LotCard, LotRow } from '../components/auction/Lot';
 
@@ -63,7 +62,7 @@ const Discover = () => {
     });
   };
 
-  const { lots, loading, error } = useAuctions({
+  const { lots, loading, error, reload } = useAuctions({
     status,
     categoryId: categoryFromUrl,
     search: searchQuery,
@@ -73,52 +72,40 @@ const Discover = () => {
   const activeCategoryLabel = CATEGORIES[categoryFromUrl] ?? 'All Categories';
 
   return (
-    <div className="pt-[72px]">
-      <Container className="py-14 md:py-20">
-        <Reveal>
-          <p className="label mb-5">The catalogue</p>
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <h1 className="display text-[clamp(2.75rem,8vw,6rem)] leading-[0.9] text-bone">
-              Discover
-            </h1>
-            <p className="figure pb-3 text-sm text-bone-3">
-              {loading ? 'Loading…' : `${lots.length} ${lots.length === 1 ? 'lot' : 'lots'}`}
-              {categoryFromUrl ? ` · ${activeCategoryLabel}` : ''}
-            </p>
-          </div>
-        </Reveal>
-      </Container>
+    <div className="pt-16">
+      <PageTitle title={categoryFromUrl ? activeCategoryLabel : 'All lots'}>
+        <p className="figure text-ink-2" role="status">
+          {loading ? 'Loading…' : error ? '' : `${lots.length} ${lots.length === 1 ? 'lot' : 'lots'}`}
+        </p>
+      </PageTitle>
 
       {/* Filter bar — hairline rows, not a boxed panel of controls. */}
-      <div className="sticky top-[72px] z-30 border-y border-line bg-paper/90 backdrop-blur-xl">
+      <div className="z-30 md:sticky md:top-16 border-y border-line bg-wall">
         <Container>
-          <div className="flex flex-col gap-4 py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-            <div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+            <div className="no-scrollbar flex items-center gap-6 overflow-x-auto" role="group" aria-label="Status">
               {STATUSES.map((option) => (
                 <button
                   key={option.id}
                   type="button"
                   onClick={() => setParam('status', option.id)}
-                  className={`shrink-0 border-b-2 pb-1 text-[13px] uppercase tracking-[0.1em] transition-colors ${
-                    status === option.id
-                      ? 'border-signal text-bone'
-                      : 'border-transparent text-bone-4 hover:text-bone-2'
-                  }`}
+                  aria-pressed={status === option.id}
+                  className="tab"
                 >
                   {option.label}
                 </button>
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="relative min-w-[12rem] flex-1 lg:flex-none">
-                <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-bone-4" aria-hidden="true" />
+            <div className="grid grid-cols-2 gap-2 pb-3 md:flex md:items-center lg:py-2">
+              <div className="relative col-span-2 md:hidden">
+                <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
                 <input
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Search lots"
                   aria-label="Search lots"
-                  className="control h-10 py-0 pl-9 text-sm"
+                  className="control h-10 py-0 pl-9"
                 />
               </div>
 
@@ -126,7 +113,7 @@ const Discover = () => {
                 value={categoryFromUrl}
                 onChange={(event) => setParam('category', event.target.value)}
                 aria-label="Department"
-                className="control h-10 w-auto py-0 text-sm"
+                className="control h-10 py-0 md:w-auto"
               >
                 <option value={0}>All departments</option>
                 {CATEGORY_OPTIONS.map(([id, name]) => (
@@ -138,35 +125,35 @@ const Discover = () => {
                 value={ordering}
                 onChange={(event) => setParam('sort', event.target.value)}
                 aria-label="Sort"
-                className="control h-10 w-auto py-0 text-sm"
+                className="control h-10 py-0 md:w-auto"
               >
                 {ORDERINGS.map((option) => (
                   <option key={option.id} value={option.id}>{option.label}</option>
                 ))}
               </select>
 
-              <div className="hidden items-center border border-line md:flex">
+              <div className="hidden items-center gap-1 md:flex">
                 <button
                   type="button"
                   onClick={() => setParam('view', 'list')}
                   aria-label="List view"
                   aria-pressed={view === 'list'}
-                  className={`flex h-10 w-10 items-center justify-center transition-colors ${
-                    view === 'list' ? 'bg-bone text-paper' : 'text-bone-4 hover:text-bone'
+                  className={`flex h-10 w-10 items-center justify-center rounded-lg transition-colors ${
+                    view === 'list' ? 'bg-wall-2 text-ink' : 'text-ink-3 hover:text-ink'
                   }`}
                 >
-                  <Rows className="h-4 w-4" aria-hidden="true" />
+                  <Rows className="h-5 w-5" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setParam('view', 'grid')}
                   aria-label="Grid view"
                   aria-pressed={view === 'grid'}
-                  className={`flex h-10 w-10 items-center justify-center transition-colors ${
-                    view === 'grid' ? 'bg-bone text-paper' : 'text-bone-4 hover:text-bone'
+                  className={`flex h-10 w-10 items-center justify-center rounded-lg transition-colors ${
+                    view === 'grid' ? 'bg-wall-2 text-ink' : 'text-ink-3 hover:text-ink'
                   }`}
                 >
-                  <SquaresFour className="h-4 w-4" aria-hidden="true" />
+                  <SquaresFour className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -174,34 +161,34 @@ const Discover = () => {
         </Container>
       </div>
 
-      <Container className="py-12 md:py-16">
-        {error && <Notice tone="error" className="mb-8">{error}</Notice>}
+      <Container className="pb-20 pt-6 md:pt-8">
+        {error && <Notice tone="error" onRetry={reload} className="mb-8">{error}</Notice>}
 
         {loading ? (
           view === 'grid' ? (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {Array.from({ length: 8 }).map((_, index) => <LotCardSkeleton key={index} />)}
             </div>
           ) : (
-            <div className="border-t border-line-soft">
+            <div>
               {Array.from({ length: 6 }).map((_, index) => <LotRowSkeleton key={index} />)}
             </div>
           )
-        ) : lots.length === 0 ? (
+        ) : error ? null : lots.length === 0 ? (
           <EmptyState
-            title="Nothing matches"
-            body="No lots fit these filters right now. Widen the search, or look at everything currently on the floor."
+            title="No lots match"
+            body="Try a shorter search or a different department."
             actionLabel="Clear filters"
             actionTo="/all-auctions"
             onAction={() => setSearchQuery('')}
           />
         ) : view === 'grid' ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {lots.map((lot) => <LotCard key={lot.id} lot={lot} />)}
           </div>
         ) : (
-          <div className="border-t border-line">
-            {lots.map((lot, index) => <LotRow key={lot.id} lot={lot} index={index} />)}
+          <div>
+            {lots.map((lot) => <LotRow key={lot.id} lot={lot} />)}
           </div>
         )}
       </Container>

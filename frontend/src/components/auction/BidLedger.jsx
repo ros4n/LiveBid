@@ -1,64 +1,46 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { initialOf, money, relativeTime } from '../../lib/format';
 import { EASE } from '../../lib/motion';
+import { Paddle } from '../ui/Paddle';
 
-/**
- * Public bid history. The leading bid is the only row carrying signal colour;
- * everything under it recedes, so the top of the stack reads instantly.
- */
-export const BidLedger = ({ bids, currentUserId }) => (
+/** Public bid history. The leader holds the only green paddle. */
+export const BidLedger = ({ bids, currentUserId, ended }) => (
   <section>
     <div className="flex items-baseline justify-between border-b border-line pb-3">
-      <h2 className="label">Bid ledger</h2>
-      <span className="figure text-xs text-bone-4">
-        {bids.length} {bids.length === 1 ? 'bid' : 'bids'}
-      </span>
+      <h2 className="display text-xl md:text-2xl">Every bid</h2>
+      {bids.length > 0 && <span className="figure text-sm text-ink-3">{bids.length} in total</span>}
     </div>
 
     {bids.length === 0 ? (
-      <p className="py-10 text-center text-sm text-bone-4">
-        No bids yet. The floor is open.
+      <p className="py-6 text-base text-ink-2">
+        {ended ? 'This lot closed without a bid.' : 'No bids yet. The first one sets the pace.'}
       </p>
     ) : (
-      <ul className="thin-scroll max-h-[22rem] overflow-y-auto">
+      <ul className="thin-scroll max-h-[24rem] overflow-y-auto" tabIndex={0} aria-label="Bid history">
         <AnimatePresence initial={false}>
           {bids.map((bid, index) => {
             const leading = index === 0;
             const mine = currentUserId != null && String(bid.bidderId) === String(currentUserId);
             return (
               <motion.li
-                key={`${bid.time}-${bid.amount}-${index}`}
-                layout
-                initial={{ opacity: 0, y: -10 }}
+                key={`${bid.bidderId ?? bid.bidder}-${Number(bid.amount)}`}
+                layout="position"
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.35, ease: EASE }}
-                className="flex items-center gap-4 border-b border-line-soft py-3.5 last:border-0"
+                transition={{ duration: 0.3, ease: EASE }}
+                className="flex items-center gap-4 border-b border-line-soft py-2.5 last:border-0"
               >
-                <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center border text-[11px] ${
-                    leading ? 'border-signal text-signal' : 'border-line text-bone-4'
-                  }`}
-                >
-                  {initialOf(bid.bidder)}
-                </span>
-
+                <Paddle tone={leading ? 'lead' : 'quiet'} className="h-11">{initialOf(bid.bidder)}</Paddle>
                 <div className="min-w-0 flex-1">
-                  <p className={`truncate text-sm ${leading ? 'text-bone' : 'text-bone-2'}`}>
-                    {bid.bidder}
-                    {mine && <span className="ml-2 text-[10px] uppercase tracking-[0.14em] text-bone-4">You</span>}
+                  <p className={`truncate ${leading ? 'font-medium' : ''}`}>
+                    {bid.bidder}{mine ? ' (you)' : ''}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-bone-4">{relativeTime(bid.time)}</p>
-                </div>
-
-                <div className="text-right">
-                  <p className={`figure text-sm ${leading ? 'text-signal' : 'text-bone-3'}`}>
-                    {money(bid.amount)}
+                  <p className="text-sm text-ink-3">
+                    {leading ? `${ended ? 'Won' : 'Leading'}, ` : ''}{relativeTime(bid.time)}
                   </p>
-                  {leading && (
-                    <p className="mt-0.5 text-[10px] uppercase tracking-[0.14em] text-bone-4">Leading</p>
-                  )}
                 </div>
+                <p className={`figure ${leading ? 'text-lg font-medium' : 'text-ink-2'}`}>{money(bid.amount)}</p>
               </motion.li>
             );
           })}

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Warning, CheckCircle, Info } from '@phosphor-icons/react';
+import { CheckCircle, Info, Warning } from '@phosphor-icons/react';
 import { EASE } from '../../lib/motion';
 import { ActionLink } from './Button';
 
@@ -7,83 +7,78 @@ export const Skeleton = ({ className = '' }) => <div className={`skeleton ${clas
 
 /** Placeholder shaped like the row it replaces, so nothing shifts on load. */
 export const LotRowSkeleton = () => (
-  <div className="flex items-center gap-6 border-b border-line-soft px-4 py-6">
-    <Skeleton className="h-4 w-10" />
-    <Skeleton className="h-20 w-20 shrink-0" />
+  <div className="flex items-center gap-4 border-b border-line py-4 md:gap-8">
+    <Skeleton className="h-24 w-24 shrink-0 md:w-28" />
     <div className="flex-1 space-y-3">
-      <Skeleton className="h-4 w-2/5" />
-      <Skeleton className="h-3 w-1/5" />
+      <Skeleton className="h-4 w-1/4" />
+      <Skeleton className="h-6 w-3/5" />
     </div>
-    <Skeleton className="hidden h-4 w-24 md:block" />
-    <Skeleton className="h-4 w-28" />
+    <Skeleton className="hidden h-6 w-28 md:block" />
+    <Skeleton className="hidden h-6 w-36 md:block" />
   </div>
 );
 
 export const LotCardSkeleton = () => (
-  <div className="border border-line">
-    <Skeleton className="aspect-[4/5] w-full" />
-    <div className="space-y-3 p-5">
-      <Skeleton className="h-3 w-16" />
-      <Skeleton className="h-4 w-4/5" />
-      <Skeleton className="h-4 w-1/2" />
-    </div>
+  <div className="space-y-3">
+    <Skeleton className="aspect-[4/3] w-full" />
+    <Skeleton className="h-4 w-1/3" />
+    <Skeleton className="h-5 w-4/5" />
+    <Skeleton className="h-5 w-1/2" />
   </div>
 );
 
-export const Spinner = ({ className = '' }) => (
+export const Spinner = ({ className = 'h-5 w-5' }) => (
   <span
-    className={`inline-block h-5 w-5 animate-spin rounded-full border-2 border-line border-t-signal ${className}`}
+    className={`inline-block animate-spin rounded-full border-2 border-wall-3 border-t-baize ${className}`}
     role="status"
     aria-label="Loading"
   />
 );
 
 const TONES = {
-  error: { icon: Warning, wrap: 'border-signal/40 bg-signal/[0.06] text-signal-2' },
-  success: { icon: CheckCircle, wrap: 'border-settled/40 bg-settled/[0.06] text-settled' },
-  info: { icon: Info, wrap: 'border-line bg-bone/[0.03] text-bone-2' },
+  error: { icon: Warning, wrap: 'border-urgent text-urgent' },
+  success: { icon: CheckCircle, wrap: 'border-baize text-baize' },
+  info: { icon: Info, wrap: 'border-line text-ink-2' },
 };
 
-export const Notice = ({ tone = 'info', children, className = '' }) => {
+export const Notice = ({ tone = 'info', children, onRetry, className = '' }) => {
   const { icon: Icon, wrap } = TONES[tone] ?? TONES.info;
   return (
-    <div className={`flex items-start gap-3 border px-4 py-3 text-sm ${wrap} ${className}`} role={tone === 'error' ? 'alert' : undefined}>
-      <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-      <span>{children}</span>
+    <div className={`flex items-start gap-3 rounded-lg border bg-sheet px-4 py-3 text-[0.9375rem] ${wrap} ${className}`} role={tone === 'error' ? 'alert' : 'status'}>
+      <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+      <span className="flex-1">{children}</span>
+      {onRetry && <button type="button" onClick={onRetry} className="link shrink-0">Try again</button>}
     </div>
   );
 };
 
-/** Empty states say what the surface is for and give one way to fill it. */
+/** Says what the surface is for and gives one way to fill it. */
 export const EmptyState = ({ title, body, actionLabel, actionTo, onAction, className = '' }) => (
-  <div className={`border border-dashed border-line px-8 py-20 text-center ${className}`}>
-    <h3 className="display text-3xl text-bone">{title}</h3>
-    {body && <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-bone-3">{body}</p>}
+  <div className={`border-t border-line py-10 md:py-14 ${className}`}>
+    <h3 className="display text-2xl md:text-3xl">{title}</h3>
+    {body && <p className="mt-3 max-w-lg text-base leading-relaxed text-ink-2">{body}</p>}
     {actionLabel && actionTo && (
-      <ActionLink to={actionTo} onClick={onAction} variant="ghost" size="md" className="mt-8">
-        {actionLabel}
-      </ActionLink>
+      <ActionLink to={actionTo} onClick={onAction} variant="ghost" className="mt-6">{actionLabel}</ActionLink>
     )}
   </div>
 );
 
-/** Transient bid activity, anchored under the header. */
+/** A bid that just landed, announced politely to screen readers too. */
 export const LiveToast = ({ event, children }) => (
-  <AnimatePresence>
-    {event && (
-      <motion.div
-        key={event.id}
-        initial={{ opacity: 0, y: -12 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -12 }}
-        transition={{ duration: 0.35, ease: EASE }}
-        className="pointer-events-none fixed left-1/2 top-24 z-60 w-[min(92vw,26rem)] -translate-x-1/2"
-      >
-        <div className="flex items-center gap-3 border border-signal/40 bg-paper-2/95 px-4 py-3 backdrop-blur-md">
-          <span className="live-dot" aria-hidden="true" />
+  <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-20 z-60 flex justify-center px-4">
+    <AnimatePresence mode="wait">
+      {event && (
+        <motion.p
+          key={event.id}
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.25, ease: EASE }}
+          className="absolute rounded-lg bg-ink px-4 py-3 text-white"
+        >
           {children}
-        </div>
-      </motion.div>
-    )}
-  </AnimatePresence>
+        </motion.p>
+      )}
+    </AnimatePresence>
+  </div>
 );

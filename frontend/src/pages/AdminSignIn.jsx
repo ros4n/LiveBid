@@ -36,15 +36,14 @@ const AdminSignIn = () => {
 
   return (
     <AuthShell
-      statement={['The room', 'behind', 'the room.']}
-      note="Settlement, consignments and accounts. Restricted to authorised staff."
-      footnote="All actions here are logged against your account."
+      statement="Behind the saleroom"
+      note="Settle lots and manage accounts. For authorised staff only."
+      footnote=""
     >
-      <p className="label mb-4">Staff access</p>
-      <h2 className="display text-4xl leading-tight text-bone">Administration.</h2>
-      <p className="mt-4 text-sm text-bone-3">Sign in with your staff credentials.</p>
+      <h1 className="display text-4xl">Admin sign in</h1>
+      <p className="mt-3 text-base text-ink-2">Sign in with your staff credentials.</p>
 
-      <form onSubmit={submit} className="mt-10 space-y-6">
+      <form onSubmit={submit} className="mt-8 space-y-5">
         <Field
           label="Staff email"
           type="email"
@@ -52,7 +51,6 @@ const AdminSignIn = () => {
           required
           value={form.email}
           onChange={set('email')}
-          placeholder="admin@livebid.test"
         />
         <Field
           label="Password"
@@ -61,13 +59,13 @@ const AdminSignIn = () => {
           required
           value={form.password}
           onChange={set('password')}
-          placeholder="••••••••"
+         
         />
 
         {error && <Notice tone="error">{error}</Notice>}
 
-        <Button type="submit" variant="signal" size="block" disabled={submitting}>
-          {submitting ? 'Verifying…' : 'Enter console'}
+        <Button type="submit" size="block" disabled={submitting}>
+          {submitting ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
     </AuthShell>

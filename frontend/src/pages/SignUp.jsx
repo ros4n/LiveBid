@@ -48,18 +48,17 @@ const SignUp = () => {
 
   return (
     <AuthShell
-      statement={['One account.', 'Every lot', 'in the room.']}
-      note="Bid, consign and follow the ledger from a single place. New accounts start with a balance to bid against."
-      footnote="Free to join. Free to register for any lot."
+      statement="One paddle for every lot"
+      note="Bid, sell and follow every lot from one place. New accounts start with a balance to bid with."
+      footnote="Free to join, free to register for any lot"
     >
-      <p className="label mb-4">Join</p>
-      <h2 className="display text-4xl leading-tight text-bone">Create your account.</h2>
-      <p className="mt-4 text-sm text-bone-3">
+      <h1 className="display text-4xl">Create your account</h1>
+      <p className="mt-3 text-base text-ink-2">
         Already registered?{' '}
-        <Link to="/login" className="link-draw text-bone">Sign in</Link>
+        <Link to="/login" className="link text-ink">Sign in</Link>
       </p>
 
-      <form onSubmit={submit} className="mt-10 space-y-6">
+      <form onSubmit={submit} className="mt-8 space-y-5">
         <Field
           label="Name"
           name="name"
@@ -67,7 +66,6 @@ const SignUp = () => {
           required
           value={form.name}
           onChange={set('name')}
-          placeholder="Your name"
         />
         <Field
           label="Email"
@@ -77,7 +75,6 @@ const SignUp = () => {
           required
           value={form.email}
           onChange={set('email')}
-          placeholder="you@example.com"
         />
         <div className="grid gap-6 sm:grid-cols-2">
           <Field
@@ -88,29 +85,29 @@ const SignUp = () => {
             required
             value={form.password}
             onChange={set('password')}
-            placeholder="••••••••"
+           
           />
           <Field
-            label="Confirm"
+            label="Confirm password"
             type="password"
             name="confirmPassword"
             autoComplete="new-password"
             required
             value={form.confirmPassword}
             onChange={set('confirmPassword')}
-            placeholder="••••••••"
+           
           />
         </div>
 
         {error && <Notice tone="error">{error}</Notice>}
         {status && <Notice tone="success">{status}</Notice>}
 
-        <Button type="submit" variant="signal" size="block" disabled={submitting}>
+        <Button type="submit" size="block" disabled={submitting}>
           {submitting ? 'Creating account…' : 'Create account'}
         </Button>
       </form>
 
-      <p className="mt-8 text-xs leading-relaxed text-bone-4">
+      <p className="mt-6 text-sm leading-relaxed text-ink-3">
         By continuing you agree to the terms of sale and the privacy policy.
       </p>
     </AuthShell>

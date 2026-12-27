@@ -1,21 +1,21 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowLeft, ArrowRight, Check } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowRight } from '@phosphor-icons/react';
 import { AuthContext } from '../context/AuthContext';
 import { createAuction } from '../api/auth';
 import { CATEGORIES, CATEGORY_OPTIONS } from '../lib/categories';
 import { EASE } from '../lib/motion';
-import { money, saleTime } from '../lib/format';
-import { Container } from '../components/layout/Section';
+import { money, saleTime, suggestedIncrement } from '../lib/format';
+import { Container, PageTitle } from '../components/layout/Section';
+import { Paddle } from '../components/ui/Paddle';
 import { Button, ActionLink } from '../components/ui/Button';
 import { Field, ImageDrop, ImagePlaceholder, SelectField, TextArea } from '../components/ui/Form';
 import { Notice } from '../components/ui/Feedback';
 import { Countdown } from '../components/ui/Data';
 
 const STEPS = [
-  { id: 1, label: 'The item' },
-  { id: 2, label: 'Photography' },
+  { id: 1, label: 'Item' },
+  { id: 2, label: 'Photograph' },
   { id: 3, label: 'Opening price' },
   { id: 4, label: 'Schedule' },
   { id: 5, label: 'Review' },
@@ -51,7 +51,7 @@ const Sell = () => {
   useEffect(() => {
     const bar = stepBarRef.current;
     if (!bar) return;
-    const top = bar.getBoundingClientRect().top + window.scrollY - 72;
+    const top = bar.getBoundingClientRect().top + window.scrollY - 64;
     if (window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
   }, [step]);
 
@@ -120,31 +120,19 @@ const Sell = () => {
   if (published) {
     const newId = published.id ?? published.auction_id;
     return (
-      <div className="pt-18">
+      <div className="pt-16">
         <Container className="flex min-h-[70dvh] flex-col items-center justify-center py-24 text-center">
-          <motion.span
-            initial={{ scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.5, ease: EASE }}
-            className="flex h-16 w-16 items-center justify-center border border-settled text-settled"
-          >
-            <Check className="h-7 w-7" aria-hidden="true" />
-          </motion.span>
-
-          <h1 className="display mt-10 text-[clamp(2.5rem,7vw,5rem)] leading-[0.92] text-bone">
-            Your lot is in
-            <br />
-            the catalogue.
-          </h1>
-          <p className="mt-6 max-w-md text-sm leading-relaxed text-bone-3">
-            {form.title} is listed and will take bids from {form.start_time ? saleTime(form.start_time) : 'now'} until {saleTime(form.end_time)}.
+          <Paddle tone="lead" className="h-24">{String(user.id).padStart(3, '0')}</Paddle>
+          <h1 className="display mt-8 text-4xl md:text-5xl">Your lot is listed</h1>
+          <p className="mt-4 max-w-md text-base leading-relaxed text-ink-2">
+            {form.title} takes bids from {form.start_time ? saleTime(form.start_time) : 'now'} until {saleTime(form.end_time)}.
           </p>
 
           <div className="mt-10 flex flex-wrap justify-center gap-4">
             {newId ? (
-              <ActionLink to={`/auctionPage/${newId}`} variant="signal" size="lg">View the lot</ActionLink>
+              <ActionLink to={`/auctionPage/${newId}`} variant="primary" size="lg">View the lot</ActionLink>
             ) : (
-              <ActionLink to="/dashboard?tab=selling" variant="signal" size="lg">View in account</ActionLink>
+              <ActionLink to="/dashboard?tab=selling" variant="primary" size="lg">View in account</ActionLink>
             )}
             <Button
               variant="ghost"
@@ -162,18 +150,13 @@ const Sell = () => {
   /* ── Wizard ─────────────────────────────────────────────────────────── */
 
   return (
-    <div className="pt-18">
-      <Container className="py-14 md:py-20">
-        <p className="label mb-5">Consign a lot</p>
-        <h1 className="display max-w-3xl text-[clamp(2.5rem,7vw,5.5rem)] leading-[0.9] text-bone">
-          Put it in front of the room.
-        </h1>
-      </Container>
+    <div className="pt-16">
+      <PageTitle title="Sell a lot" note="Five short steps. Nothing is published until the last one." />
 
       {/* Step index doubles as progress and as navigation backwards. */}
-      <div ref={stepBarRef} className="sticky top-18 z-30 border-y border-line bg-paper/90 backdrop-blur-xl">
+      <div ref={stepBarRef} className="sticky top-16 z-30 border-y border-line bg-wall">
         <Container>
-          <ol className="no-scrollbar flex items-center gap-8 overflow-x-auto py-4">
+          <ol className="no-scrollbar flex items-center gap-7 overflow-x-auto">
             {STEPS.map((item) => {
               const state = item.id === step ? 'current' : item.id < step ? 'done' : 'todo';
               return (
@@ -182,15 +165,10 @@ const Sell = () => {
                     type="button"
                     onClick={() => item.id < step && setStep(item.id)}
                     disabled={item.id > step}
-                    className={`flex items-center gap-3 text-[13px] uppercase tracking-widest transition-colors ${
-                      state === 'current' ? 'text-bone'
-                        : state === 'done' ? 'text-bone-3 hover:text-bone'
-                        : 'cursor-default text-bone-4/60'
-                    }`}
+                    aria-current={state === 'current' ? 'step' : undefined}
+                    className="tab flex items-center gap-2 disabled:cursor-default disabled:text-ink-3"
                   >
-                    <span className={`figure text-xs ${state === 'current' ? 'text-signal' : ''}`}>
-                      0{item.id}
-                    </span>
+                    <span className="figure">{item.id}</span>
                     {item.label}
                   </button>
                 </li>
@@ -200,7 +178,7 @@ const Sell = () => {
         </Container>
       </div>
 
-      <Container className="grid gap-12 py-14 lg:grid-cols-[1fr_22rem] lg:gap-20">
+      <Container className="grid grid-cols-[minmax(0,1fr)] gap-12 pb-20 pt-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-20">
         <div className="max-w-2xl">
           <motion.div
             key={step}
@@ -217,18 +195,17 @@ const Sell = () => {
                   onChange={set('title')}
                   maxLength={255}
                   placeholder="Leica M6 rangefinder, 1988"
-                  error={form.title ? undefined : undefined}
                   hint="What a bidder would search for."
                 />
                 <TextArea
-                  label="Catalogue note"
+                  label="Description"
                   required
                   rows={7}
                   value={form.description}
                   onChange={set('description')}
                   maxLength={500}
                   hint={`${form.description.length} / 500`}
-                  placeholder="Condition, provenance, what's included, anything a serious bidder should know."
+                  placeholder="Condition, age, what is included, and any faults"
                 />
                 <SelectField
                   label="Department"
@@ -252,10 +229,9 @@ const Sell = () => {
                   onSelect={(event) => setForm((prev) => ({ ...prev, image: event.target.files?.[0] || null }))}
                   onClear={() => setForm((prev) => ({ ...prev, image: null }))}
                 />
-                <p className="text-sm leading-relaxed text-bone-3">
-                  One strong photograph outperforms five weak ones. Fill the
-                  frame, shoot in daylight, show the flaws — lots with honest
-                  images attract higher bids and fewer disputes.
+                <p className="text-base leading-relaxed text-ink-2">
+                  Fill the frame, shoot in daylight, and show any faults. Bidders
+                  see the whole photograph, uncropped, on the lot page.
                 </p>
               </div>
             )}
@@ -271,17 +247,16 @@ const Sell = () => {
                   value={form.starting_price}
                   onChange={set('starting_price')}
                   placeholder="1500"
-                  hint="Where bidding starts. Low openings draw more bidders in early."
+                  hint="The first bid has to beat this."
                   error={step >= 3 ? problems.starting_price : undefined}
                 />
-                <div className="border border-line p-6">
-                  <p className="label mb-3">How bidding will step</p>
-                  <p className="text-sm leading-relaxed text-bone-3">
-                    Bidders are offered increments scaled to the standing price,
-                    so a lot at {money(form.starting_price || 0)} moves in
-                    sensible jumps rather than one-rupee nudges.
+                {Number(form.starting_price) > 0 && (
+                  <p className="text-base leading-relaxed text-ink-2">
+                    Bidders will be offered steps of{' '}
+                    <span className="figure font-medium text-ink">{money(suggestedIncrement(form.starting_price))}</span>{' '}
+                    to begin with.
                   </p>
-                </div>
+                )}
               </div>
             )}
 
@@ -301,7 +276,7 @@ const Sell = () => {
                   value={form.end_time}
                   onChange={set('end_time')}
                   error={problems.end_time}
-                  hint="Most lots do best with 24 to 72 hours on the clock."
+                  hint="Uses the time zone of this device."
                 />
               </div>
             )}
@@ -309,10 +284,10 @@ const Sell = () => {
             {step === 5 && (
               <div className="space-y-8">
                 <div>
-                  <h2 className="display text-3xl text-bone">Check the catalogue entry</h2>
-                  <p className="mt-3 text-sm text-bone-3">
-                    Once published, bidders can register immediately. You can
-                    still edit or withdraw the lot until bidding opens.
+                  <h2 className="display text-2xl md:text-3xl">Check your lot</h2>
+                  <p className="mt-2 text-base text-ink-2">
+                    Bidders can register as soon as you publish. You can edit or
+                    withdraw the lot until bidding opens.
                   </p>
                 </div>
 
@@ -325,14 +300,14 @@ const Sell = () => {
                     ['Closes', form.end_time ? saleTime(form.end_time) : '—'],
                     ['Photograph', form.image ? form.image.name : 'None'],
                   ].map(([term, value]) => (
-                    <div key={term} className="flex items-baseline justify-between gap-6 border-b border-line-soft py-3.5">
-                      <dt className="label text-[10px]">{term}</dt>
-                      <dd className="truncate text-right text-sm text-bone-2">{value || '—'}</dd>
+                    <div key={term} className="flex items-baseline justify-between gap-6 border-b border-line-soft py-3">
+                      <dt className="text-ink-3">{term}</dt>
+                      <dd className="truncate text-right">{value || '—'}</dd>
                     </div>
                   ))}
                 </dl>
 
-                <p className="whitespace-pre-line text-sm leading-relaxed text-bone-3">
+                <p className="whitespace-pre-line text-base leading-relaxed text-ink-2">
                   {form.description}
                 </p>
 
@@ -342,18 +317,18 @@ const Sell = () => {
           </motion.div>
 
           <div className="mt-12 flex items-center justify-between gap-4 border-t border-line pt-8">
-            <Button variant="quiet" size="md" onClick={back} disabled={step === 1} className="px-0">
+            <Button variant="ghost" onClick={back} disabled={step === 1}>
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back
             </Button>
 
             {step < 5 ? (
-              <Button variant="bone" size="md" onClick={next} disabled={!canAdvance()}>
+              <Button variant="primary" size="md" onClick={next} disabled={!canAdvance()}>
                 Continue
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             ) : (
-              <Button variant="signal" size="lg" onClick={publish} disabled={submitting} magnetic>
+              <Button variant="primary" size="lg" onClick={publish} disabled={submitting}>
                 {submitting ? 'Publishing…' : 'Publish lot'}
               </Button>
             )}
@@ -362,44 +337,26 @@ const Sell = () => {
 
         {/* Live catalogue preview — what the room will actually see. */}
         <aside className="lg:sticky lg:top-40 lg:self-start">
-          <p className="label mb-4">Preview</p>
-          <div className="border border-line">
-            <div className="aspect-4/5 bg-paper-3">
+          <h2 className="font-medium">How bidders will see it</h2>
+          <div className="mt-3 rounded-xl bg-sheet p-4">
+            <div className="aspect-[4/3] overflow-hidden rounded-md bg-wall-2">
               {preview ? (
                 <img src={preview} alt="" className="h-full w-full object-cover" />
               ) : (
                 <ImagePlaceholder className="h-full w-full" />
               )}
             </div>
-            <div className="border-t border-line px-4 py-4">
-              <div className="mb-3 flex items-center justify-between">
-                <span className="label text-[10px]">
-                  {CATEGORIES[Number(form.category_id)] || 'Department'}
-                </span>
-                <span className="figure text-[11px] text-bone-4">New</span>
-              </div>
-              <h3 className="display line-clamp-2 text-xl text-bone">
-                {form.title || 'Untitled lot'}
-              </h3>
-              <div className="mt-5 flex items-end justify-between gap-4">
-                <div>
-                  <p className="label mb-1 text-[10px]">Opening</p>
-                  <p className="figure text-lg text-bone">{money(form.starting_price || 0)}</p>
-                </div>
-                <div className="text-right">
-                  <p className="label mb-1 text-[10px]">Closes in</p>
-                  {form.end_time
-                    ? <Countdown end={form.end_time} className="text-sm" />
-                    : <span className="figure text-sm text-bone-4">—</span>}
-                </div>
-              </div>
+            <div className="mt-3 flex flex-wrap justify-between gap-x-3 text-sm text-ink-3">
+              <span>{form.category_id ? CATEGORIES[Number(form.category_id)] : 'Department'}</span>
+              {form.end_time && <span className="inline-flex gap-1.5">Closes in <Countdown end={form.end_time} calm /></span>}
             </div>
+            <h3 className="display mt-1.5 line-clamp-2 text-lg">{form.title || 'Lot title'}</h3>
+            <p className="figure mt-2 text-lg font-medium">{money(form.starting_price || 0)}</p>
           </div>
 
-          <p className="mt-5 text-xs leading-relaxed text-bone-4">
-            Listing is free. You keep the hammer price; the balance settles to
-            your account when the lot closes.{' '}
-            <Link to="/dashboard?tab=selling" className="link-draw text-bone-3">Your lots</Link>
+          <p className="mt-4 text-sm leading-relaxed text-ink-3">
+            Listing is free. When the lot closes, the final price is added to
+            your balance.
           </p>
         </aside>
       </Container>

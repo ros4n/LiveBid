@@ -102,3 +102,9 @@ export const suggestedIncrement = (current) => {
   if (n < 100_000) return 2_500;
   return 10_000;
 };
+
+/** What the price on a lot means right now. */
+export const priceLabel = (lot, phase) => {
+  if (phase === 'closed') return lot.bidCount ? 'Sold for' : 'Unsold at';
+  return phase === 'upcoming' || !lot.bidCount ? 'Opens at' : 'Current bid';
+};

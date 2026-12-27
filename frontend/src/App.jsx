@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 
 import { SiteHeader } from './components/layout/SiteHeader';
 import { SiteFooter } from './components/layout/SiteFooter';
@@ -10,14 +10,16 @@ import { pageTransition } from './lib/motion';
 import Home from './pages/Home';
 import Discover from './pages/Discover';
 import LotDetail from './pages/LotDetail';
-import Sell from './pages/Sell';
-import Account from './pages/Account';
-import Results from './pages/Results';
-import SignIn from './pages/SignIn';
-import SignUp from './pages/SignUp';
-import AdminSignIn from './pages/AdminSignIn';
-import AdminConsole from './pages/AdminConsole';
-import NotFound from './pages/NotFound';
+
+// Browsing and bidding load up front; everything else loads when visited.
+const Sell = lazy(() => import('./pages/Sell'));
+const Account = lazy(() => import('./pages/Account'));
+const Results = lazy(() => import('./pages/Results'));
+const SignIn = lazy(() => import('./pages/SignIn'));
+const SignUp = lazy(() => import('./pages/SignUp'));
+const AdminSignIn = lazy(() => import('./pages/AdminSignIn'));
+const AdminConsole = lazy(() => import('./pages/AdminConsole'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
 // Older links (and the notification payloads) still point at these paths.
 const LEGACY_REDIRECTS = {
@@ -46,12 +48,14 @@ function App() {
   const bare = isBareRoute(location.pathname);
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
+      <a href="#main" className="skip-link">Skip to content</a>
       <ScrollToTop />
       {!bare && <SiteHeader />}
 
       <AnimatePresence mode="wait" initial={false}>
-        <motion.main key={location.pathname} {...pageTransition}>
+        <motion.main id="main" tabIndex={-1} className="min-h-dvh outline-none" key={location.pathname} {...pageTransition}>
+          <Suspense fallback={null}>
           <Routes location={location}>
             <Route path="/" element={<Home />} />
             <Route path="/all-auctions" element={<Discover />} />
@@ -82,11 +86,12 @@ function App() {
 
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
         </motion.main>
       </AnimatePresence>
 
       {!bare && <SiteFooter />}
-    </>
+    </MotionConfig>
   );
 }
 

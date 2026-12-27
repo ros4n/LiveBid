@@ -11,6 +11,7 @@ import {
 import { CATEGORIES, CATEGORY_OPTIONS } from '../../lib/categories';
 import { initialOf, lotNumber, money, saleTime } from '../../lib/format';
 import { Button } from '../ui/Button';
+import { Paddle } from '../ui/Paddle';
 import { Field, ImagePlaceholder, SelectField, TextArea } from '../ui/Form';
 import { Modal } from '../ui/Modal';
 import { EmptyState, LotRowSkeleton, Notice } from '../ui/Feedback';
@@ -104,7 +105,7 @@ export const SellingPanel = ({ user }) => {
       const res = await updateMyAuction(user.id, selected.id, changes);
       const updated = res.data;
       setRows((prev) => prev.map((row) => (row.id === updated.id ? updated : row)));
-      setNotice('Lot updated.');
+      setNotice('Lot updated');
       close();
     } catch (err) {
       setError(err.response?.data?.error || 'Could not update that lot.');
@@ -119,7 +120,7 @@ export const SellingPanel = ({ user }) => {
     try {
       await deleteMyAuction(user.id, selected.id);
       setRows((prev) => prev.filter((row) => row.id !== selected.id));
-      setNotice('Lot withdrawn.');
+      setNotice('Lot withdrawn');
       close();
     } catch (err) {
       setError(err.response?.data?.error || 'Could not withdraw that lot.');
@@ -141,8 +142,8 @@ export const SellingPanel = ({ user }) => {
   if (!rows.length) {
     return (
       <EmptyState
-        title="You haven't consigned anything"
-        body="List your first lot and it enters the catalogue immediately. It takes about two minutes."
+        title="You have not listed anything"
+        body="List a lot and it appears in the catalogue straight away."
         actionLabel="Sell a lot"
         actionTo="/create-auction"
       />
@@ -162,9 +163,9 @@ export const SellingPanel = ({ user }) => {
           return (
             <div
               key={row.id}
-              className="grid grid-cols-[4rem_1fr] items-start gap-4 border-b border-line-soft py-5 md:grid-cols-[5rem_1fr_auto] md:items-center md:gap-6 md:py-6"
+              className="grid grid-cols-[4rem_1fr] items-start gap-4 border-b border-line py-5 md:grid-cols-[5rem_1fr_auto] md:items-center md:gap-6 md:py-6"
             >
-              <div className="h-16 w-16 overflow-hidden bg-paper-3 md:h-20 md:w-20">
+              <div className="h-16 w-16 overflow-hidden rounded-md bg-wall-2 md:h-20 md:w-20">
                 {row.image_url ? (
                   <img src={getMediaUrl(row.image_url)} alt="" className="h-full w-full object-cover" />
                 ) : (
@@ -175,46 +176,45 @@ export const SellingPanel = ({ user }) => {
               <div className="min-w-0">
                 <div className="mb-2 flex flex-wrap items-center gap-3">
                   {state === 'live' ? <LiveTag /> : <Tag>{state === 'upcoming' ? 'Upcoming' : 'Closed'}</Tag>}
-                  <span className="figure text-[11px] text-bone-4">Lot {lotNumber(row.id)}</span>
-                  <span className="label text-[10px]">{CATEGORIES[row.category_id] || 'General'}</span>
+                  <span className="figure text-sm text-ink-3">Lot {lotNumber(row.id)}</span>
+                  <span className="text-sm text-ink-3">{CATEGORIES[row.category_id] || 'General'}</span>
                 </div>
 
-                <h3 className="display truncate text-xl text-bone">{row.title}</h3>
+                <h3 className="display line-clamp-2 text-lg md:text-xl">{row.title}</h3>
 
-                <div className="mt-3 flex flex-wrap gap-x-8 gap-y-2 text-xs text-bone-4">
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-3">
                   <span>Opened {money(row.starting_price || 0)}</span>
-                  <span className="text-bone-2">
+                  <span className="text-ink-2">
                     {state === 'closed' ? 'Final' : 'Current'} {money(row.current_highest_bid || 0)}
                   </span>
                   <span>{row.bid_count || 0} {row.bid_count === 1 ? 'bid' : 'bids'}</span>
-                  <span>Closes {saleTime(row.end_time)}</span>
+                  <span>{state === 'closed' ? 'Closed' : 'Closes'} {saleTime(row.end_time)}</span>
                 </div>
               </div>
 
               <div className="col-span-2 flex flex-wrap items-center gap-2 md:col-span-1">
                 <Button variant="ghost" size="sm" onClick={() => openBidders(row)}>
-                  <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                  Paddles
+                  <Users className="h-4 w-4" aria-hidden="true" />
+                  Bidders
                 </Button>
 
-                <Link to={`/auctionPage/${row.id}`} className="btn btn-ghost h-9 px-4 text-[11px]">
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                <Link to={`/auctionPage/${row.id}`} className="btn btn-ghost h-9 px-3 text-sm">
+                  <Eye className="h-4 w-4" aria-hidden="true" />
                   View
                 </Link>
 
                 {editable && (
                   <>
                     <Button variant="ghost" size="sm" onClick={() => openEdit(row)}>
-                      <PencilSimple className="h-3.5 w-3.5" aria-hidden="true" />
+                      <PencilSimple className="h-4 w-4" aria-hidden="true" />
                       Edit
                     </Button>
                     <Button
-                      variant="ghost"
+                      variant="ghost-danger"
                       size="sm"
                       onClick={() => { setSelected(row); setMode('delete'); }}
-                      className="border-signal/40 text-signal-2 hover:border-signal hover:text-signal"
                     >
-                      <Trash className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Trash className="h-4 w-4" aria-hidden="true" />
                       Withdraw
                     </Button>
                   </>
@@ -234,7 +234,7 @@ export const SellingPanel = ({ user }) => {
         footer={(
           <>
             <Button variant="ghost" size="md" onClick={close}>Cancel</Button>
-            <Button variant="signal" size="md" onClick={saveEdit} disabled={busy}>
+            <Button variant="primary" size="md" onClick={saveEdit} disabled={busy}>
               {busy ? 'Saving…' : 'Save changes'}
             </Button>
           </>
@@ -248,7 +248,7 @@ export const SellingPanel = ({ user }) => {
             maxLength={255}
           />
           <TextArea
-            label="Catalogue note"
+            label="Description"
             rows={4}
             value={draft.description}
             onChange={(e) => setDraft({ ...draft, description: e.target.value })}
@@ -292,38 +292,36 @@ export const SellingPanel = ({ user }) => {
         footer={(
           <>
             <Button variant="ghost" size="md" onClick={close}>Keep it listed</Button>
-            <Button variant="signal" size="md" onClick={confirmDelete} disabled={busy}>
+            <Button variant="danger" size="md" onClick={confirmDelete} disabled={busy}>
               {busy ? 'Withdrawing…' : 'Withdraw'}
             </Button>
           </>
         )}
       >
-        <p className="text-sm leading-relaxed text-bone-3">
-          <span className="text-bone">{selected?.title}</span> will be removed
+        <p className="text-sm leading-relaxed text-ink-2">
+          <span className="text-ink">{selected?.title}</span> will be removed
           from the catalogue along with any registrations it has collected.
         </p>
       </Modal>
 
-      {/* Registered paddles */}
+      {/* Registered bidders */}
       <Modal
         open={mode === 'bidders'}
         onClose={close}
         eyebrow={selected?.title}
-        title="Registered paddles"
+        title="Registered bidders"
         footer={<Button variant="ghost" size="md" onClick={close}>Close</Button>}
       >
         {bidders.length === 0 ? (
-          <p className="py-8 text-center text-sm text-bone-4">No one has registered for this lot yet.</p>
+          <p className="py-8 text-center text-sm text-ink-3">No one has registered for this lot yet.</p>
         ) : (
           <ul>
             {bidders.map((person, index) => (
               <li key={person.id || index} className="flex items-center gap-4 border-b border-line-soft py-3.5 last:border-0">
-                <span className="flex h-9 w-9 items-center justify-center border border-line text-[11px] text-bone-3">
-                  {initialOf(person.name)}
-                </span>
+                <Paddle className="h-10">{initialOf(person.name)}</Paddle>
                 <div className="min-w-0">
-                  <p className="truncate text-sm text-bone">{person.name}</p>
-                  <p className="truncate text-xs text-bone-4">{person.email}</p>
+                  <p className="truncate text-sm text-ink">{person.name}</p>
+                  <p className="truncate text-sm text-ink-3">{person.email}</p>
                 </div>
               </li>
             ))}
