@@ -2,13 +2,13 @@ SECRET_KEY=your-secret-key-here
 ADMIN_EMAILS=admin@example.com,admin2@example.com
 ADMIN_USER_IDS=1,2
 
-ALLOWED_HOSTS=projectbiddingdbms.onrender.com,localhost,127.0.0.1
+ALLOWED_HOSTS=livebid-nepal-api.onrender.com,localhost,127.0.0.1
 
 DATABASE_URL=postgresql://user:password@host:port/dbname
 
 # Frontend and Backend URLs
 FRONTEND_URL=https://project-bidding-dbms.vercel.app
 FRONTEND_URLS=https://project-bidding-dbms.vercel.app,https://live-bid-flax.vercel.app
-BACKEND_URL=https://projectbiddingdbms.onrender.com
+BACKEND_URL=https://livebid-nepal-api.onrender.com
 
 DEBUG=False 
