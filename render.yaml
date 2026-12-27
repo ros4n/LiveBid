@@ -1,37 +1,32 @@
-databases:
-  - name: livebid-db
-    databaseName: livebid
-    user: livebid
-
+# The database is on Supabase. For DATABASE_URL use Supabase's "Session pooler"
+# connection string: the direct one is IPv6 only, which Render cannot reach.
 services:
   - type: web
-    name: livebid-backend
-    env: python
+    name: livebid-nepal-api
+    runtime: python
+    plan: free
+    region: singapore
     rootDir: backend
     buildCommand: pip install -r requirements.txt
     startCommand: python create_table.py && daphne -b 0.0.0.0 -p $PORT project_main.asgi:application
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: livebid-db
-          property: connectionString
-      - key: SECRET_KEY
         sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
       - key: DEBUG
         value: "False"
       - key: FRONTEND_URL
-        sync: false
+        value: https://live-bid-flax.vercel.app
       - key: FRONTEND_URLS
-        sync: false
+        value: https://live-bid-flax.vercel.app,https://project-bidding-dbms.vercel.app
       - key: BACKEND_URL
-        value: https://livebid-backend.onrender.com
+        value: https://livebid-nepal-api.onrender.com
       - key: ALLOWED_HOSTS
-        value: livebid-backend.onrender.com,localhost,127.0.0.1
-      - key: CRON_SECRET
-        sync: false
+        value: livebid-nepal-api.onrender.com,localhost,127.0.0.1
       - key: ADMIN_EMAILS
-        sync: false
-      - key: ADMIN_USER_IDS
         sync: false
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
