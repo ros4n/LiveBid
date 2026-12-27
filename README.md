@@ -8,8 +8,8 @@ A full-stack auction system with live bidding, cookie-based JWT auth, role-aware
 - **Database**: PostgreSQL
 - **Live updates**: WebSockets per auction room
 
-**Live frontend**: https://project-bidding-dbms.vercel.app  
-**Live backend API**: https://projectbiddingdbms.onrender.com/api/
+**Live frontend**: https://live-bid-flax.vercel.app  
+**Live backend API**: https://livebid-nepal-api.onrender.com/api/
 
 ---
 
@@ -320,7 +320,7 @@ VITE_API_URL=http://localhost:8000/api/
 
 ### Frontend production override (`frontend/.env.production`)
 ```dotenv
-VITE_API_URL=https://projectbiddingdbms.onrender.com/api/
+VITE_API_URL=https://livebid-nepal-api.onrender.com/api/
 ```
 
 ---
@@ -333,8 +333,8 @@ VITE_API_URL=https://projectbiddingdbms.onrender.com/api/
 - Backend process command in `backend/Procfile`:
   - `web: python create_table.py && daphne -b 0.0.0.0 -p $PORT project_main.asgi:application`
 - Keep-alive options:
-  - GitHub Actions workflow: `.github/workflows/keep_alive.yml` pings `GET /api/keep-alive/` with `X-Cron-Key: $CRON_SECRET`
-  - UptimeRobot monitor: ping `GET https://projectbiddingdbms.onrender.com/api/keep-alive/?key=<CRON_SECRET>` every 5 minutes
+  - GitHub Actions workflow: `.github/workflows/keep_alive.yml` pings `GET /api/keep-alive/` once a day with `X-Cron-Key: $CRON_SECRET`
+  - UptimeRobot monitor: ping `GET https://livebid-nepal-api.onrender.com/api/keep-alive/?key=<CRON_SECRET>` every 5 minutes
 
 For production (`DEBUG=False`), ensure:
 - `FRONTEND_URL` or `FRONTEND_URLS`, `BACKEND_URL`, and `ALLOWED_HOSTS` are set
@@ -346,7 +346,7 @@ For production (`DEBUG=False`), ensure:
 Use this if you want the app to stay warm without relying only on the GitHub Action:
 
 1. Create an HTTPS monitor.
-2. Set the URL to `https://projectbiddingdbms.onrender.com/api/keep-alive/?key=<CRON_SECRET>`.
+2. Set the URL to `https://livebid-nepal-api.onrender.com/api/keep-alive/?key=<CRON_SECRET>`.
 3. Keep the method as `GET`.
 4. Set the interval to 5 minutes.
 5. Reuse the same `CRON_SECRET` value from the backend environment.
