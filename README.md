@@ -11,10 +11,13 @@ A full-stack auction system with live bidding, cookie-based JWT auth, role-aware
 **Live frontend**: https://live-bid-flax.vercel.app  
 **Live backend API**: https://livebid-nepal-api.onrender.com/api/
 
+![LiveBid home page with the next lot to close](docs/screenshots/home.png)
+
 ---
 
 ## Table of Contents
 
+- [Screenshots](#screenshots)
 - [Features](#features)
 - [Tech Stack](#tech-stack)
 - [Architecture](#architecture)
@@ -26,6 +29,26 @@ A full-stack auction system with live bidding, cookie-based JWT auth, role-aware
 - [Deployment Notes](#deployment-notes)
 - [Project Structure](#project-structure)
 - [Known Notes](#known-notes)
+
+---
+
+## Screenshots
+
+**A lot, with its live price, countdown and bid history**
+
+![Lot page](docs/screenshots/lot.png)
+
+**All lots**
+
+![All lots page](docs/screenshots/all-lots.png)
+
+**On a phone**
+
+<p>
+  <img src="docs/screenshots/home-phone.png" width="32%" alt="Home page on a phone">
+  <img src="docs/screenshots/all-lots-phone.png" width="32%" alt="All lots on a phone">
+  <img src="docs/screenshots/lot-phone.png" width="32%" alt="Lot page on a phone">
+</p>
 
 ---
 
