@@ -235,8 +235,9 @@ ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "").split(",") if
 
 # ALL IN ONE CODE FOR CONNECTING TO DATABASE
 
+_database_url = normalize_database_url(os.environ.get("DATABASE_URL"))
 DATABASES = {
-    "default": dj_database_url.parse(normalize_database_url(os.environ.get("DATABASE_URL", "")))
+    "default": dj_database_url.parse(_database_url) if _database_url else {}
 }
 
 
