@@ -8,20 +8,21 @@
 
    Baize    the brand and every primary action.
    Urgent   red, only for a lot in its last hour and for errors. Never decor.
-   Type     Bricolage Grotesque for headings, Mozilla Text for everything else.
+   Type     Besley, a Clarendon like those on old auction bills, for headings.
+            Public Sans for everything else.
    Paddle   the signature. Bidders, and only bidders, are drawn as paddles.
    =========================================================================== */
 
 @font-face {
-  font-family: bricolage;
-  src: url("./assets/fonts/BricolageGrotesque-Variable.woff2") format("woff2");
-  font-weight: 200 800;
+  font-family: besley;
+  src: url("./assets/fonts/Besley-Variable.woff2") format("woff2");
+  font-weight: 400 900;
   font-display: swap;
 }
 @font-face {
-  font-family: mozilla;
-  src: url("./assets/fonts/MozillaText-VariableFont_wght.woff2") format("woff2");
-  font-weight: 200 700;
+  font-family: public-sans;
+  src: url("./assets/fonts/PublicSans-Variable.woff2") format("woff2");
+  font-weight: 100 900;
   font-display: swap;
 }
 
@@ -45,8 +46,8 @@
   --color-line-soft: rgba(19, 32, 27, 0.09);
   --color-line-control: #7f8b85; /* 3:1 against the wall, for field edges */
 
-  --font-display: bricolage, "Segoe UI", system-ui, sans-serif;
-  --font-sans: mozilla, "Segoe UI", system-ui, sans-serif;
+  --font-display: besley, Rockwell, Georgia, serif;
+  --font-sans: public-sans, "Segoe UI", system-ui, sans-serif;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -70,13 +71,17 @@ button { cursor: pointer; }
 .display {
   font-family: var(--font-display);
   font-weight: 600;
-  line-height: 1.08;
-  letter-spacing: -0.02em;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
+/* Clamped titles clip at the box edge; leave room for the tails of g and p. */
+.display[class*="line-clamp"] { padding-bottom: 0.15em; }
 
 /* Every figure that can change is tabular so the layout never jitters. */
 .figure { font-variant-numeric: tabular-nums; }
+/* Besley's tabular digits do not follow its weight, so large figures use the sans. */
+.display.figure { font-family: var(--font-sans); }
 
 /* Names a value or a control. Never sits above a heading. */
 .label {
