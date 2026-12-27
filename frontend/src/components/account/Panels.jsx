@@ -33,7 +33,7 @@ const useUserLots = (fetcher, userId) => {
 };
 
 const Grid = ({ children }) => (
-  <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{children}</div>
+  <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{children}</div>
 );
 
 const LoadingGrid = ({ count = 4 }) => (
@@ -49,8 +49,8 @@ export const BidsPanel = ({ user }) => {
     return (
       <EmptyState
         title="No bids yet"
-        body="Lots you bid on appear here with their live standing, so you can follow every clock from one place."
-        actionLabel="Find something"
+        body="Lots you bid on appear here, so you can follow every clock from one place."
+        actionLabel="See live lots"
         actionTo="/all-auctions?status=live"
       />
     );
@@ -68,8 +68,8 @@ export const WonPanel = ({ user }) => {
     return (
       <EmptyState
         title="Nothing won yet"
-        body="When you hold the leading bid at the close, the lot lands here with its hammer price."
-        actionLabel="Browse live lots"
+        body="When you hold the highest bid at zero, the lot appears here with the price you paid."
+        actionLabel="See live lots"
         actionTo="/all-auctions?status=live"
       />
     );
@@ -78,11 +78,11 @@ export const WonPanel = ({ user }) => {
   return (
     <>
       <div className="mb-8 flex flex-wrap items-baseline gap-x-8 gap-y-2 border-b border-line pb-6">
-        <p className="label">Total spent</p>
-        <p className="figure text-2xl text-bone">
-          {money(lots.reduce((sum, lot) => sum + Number(lot.currentBid || 0), 0), { precise: true })}
+        <p className="text-ink-2">Total spent</p>
+        <p className="display figure text-2xl">
+          {money(lots.reduce((sum, lot) => sum + Number(lot.currentBid || 0), 0))}
         </p>
-        <p className="text-xs text-bone-4">across {lots.length} {lots.length === 1 ? 'lot' : 'lots'}</p>
+        <p className="text-sm text-ink-3">across {lots.length} {lots.length === 1 ? 'lot' : 'lots'}</p>
       </div>
       <Grid>{lots.map((lot) => <LotCard key={lot.id} lot={lot} />)}</Grid>
     </>
@@ -97,8 +97,8 @@ export const SavedPanel = ({ watchlist }) => {
     return (
       <EmptyState
         title="Nothing saved"
-        body="Save a lot from its page to keep an eye on it without committing to a bid."
-        actionLabel="Browse the catalogue"
+        body="Save a lot from its page to keep an eye on it without bidding."
+        actionLabel="Browse all lots"
         actionTo="/all-auctions"
       />
     );
@@ -113,7 +113,7 @@ export const SavedPanel = ({ watchlist }) => {
             type="button"
             onClick={() => toggle(lot.id)}
             aria-label={`Remove ${lot.name} from saved`}
-            className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center border border-line bg-paper/80 text-bone-2 backdrop-blur-sm transition-colors hover:border-signal hover:text-signal"
+            className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-lg bg-sheet text-baize transition-colors hover:bg-wall-2"
           >
             <BookmarkSimple className="h-4 w-4" weight="fill" aria-hidden="true" />
           </button>

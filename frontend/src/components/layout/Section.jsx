@@ -1,35 +1,26 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight } from '@phosphor-icons/react';
-import { Reveal } from '../ui/Motion';
 
 /** Page gutter. Every full-width surface uses this and nothing else. */
 export const Container = ({ className = '', children }) => (
-  <div className={`mx-auto w-full max-w-[1600px] px-5 md:px-10 ${className}`}>{children}</div>
+  <div className={`mx-auto w-full max-w-[1360px] px-5 md:px-10 ${className}`}>{children}</div>
 );
 
-/**
- * Section header: an index numeral, a display title and an optional link out.
- * The numeral is the section's identity — it replaces the eyebrow label that
- * would otherwise sit above every single heading on the page.
- */
-export const SectionHead = ({ index, title, note, actionTo, actionLabel, className = '' }) => (
-  <Reveal className={`flex flex-wrap items-end justify-between gap-6 ${className}`}>
-    <div className="flex items-start gap-5 md:gap-8">
-      {index && <span className="figure mt-2 text-xs text-signal">{index}</span>}
-      <div>
-        <h2 className="display text-4xl leading-[0.95] text-bone md:text-6xl">{title}</h2>
-        {note && <p className="mt-4 max-w-md text-sm leading-relaxed text-bone-3">{note}</p>}
-      </div>
+export const PageTitle = ({ title, note, children, className = '' }) => (
+  <Container className={`flex flex-wrap items-end justify-between gap-x-12 gap-y-6 pb-8 pt-10 md:pb-10 md:pt-14 ${className}`}>
+    <div>
+      <h1 className="display text-4xl md:text-5xl">{title}</h1>
+      {note && <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-2">{note}</p>}
     </div>
+    {children}
+  </Container>
+);
 
-    {actionTo && actionLabel && (
-      <Link
-        to={actionTo}
-        className="group inline-flex items-center gap-2 text-[13px] uppercase tracking-[0.1em] text-bone-2 transition-colors hover:text-bone"
-      >
-        {actionLabel}
-        <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
-      </Link>
-    )}
-  </Reveal>
+export const SectionHead = ({ title, note, actionTo, actionLabel, className = '' }) => (
+  <div className={`flex flex-wrap items-end justify-between gap-x-12 gap-y-4 ${className}`}>
+    <div>
+      <h2 className="display text-3xl md:text-4xl">{title}</h2>
+      {note && <p className="mt-2 max-w-xl text-base leading-relaxed text-ink-2">{note}</p>}
+    </div>
+    {actionTo && actionLabel && <Link to={actionTo} className="link text-[0.9375rem]">{actionLabel}</Link>}
+  </div>
 );

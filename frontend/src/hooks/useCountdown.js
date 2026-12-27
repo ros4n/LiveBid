@@ -37,3 +37,11 @@ export const useCountdown = (endValue, onEnd) => {
 // the countdown and bid console.
 export const isClosingSoon = (time, thresholdMs = 60 * 60 * 1000) =>
   !time.ended && time.total > 0 && time.total <= thresholdMs;
+
+/** Which of its three states a lot is in, from its own clock. */
+export const useLotPhase = (lot) => {
+  const upcoming = !useCountdown(lot.startTime).ended;
+  const { ended } = useCountdown(lot.endTime);
+  if (upcoming) return 'upcoming';
+  return lot.isLive && !ended ? 'live' : 'closed';
+};

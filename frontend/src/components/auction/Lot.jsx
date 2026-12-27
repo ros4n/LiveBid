@@ -1,171 +1,90 @@
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, Gavel } from '@phosphor-icons/react';
-import { lotNumber, money } from '../../lib/format';
-import { EASE } from '../../lib/motion';
-import { Countdown, Figure, LotStatus } from '../ui/Data';
+import { useLotPhase } from '../../hooks/useCountdown';
+import { priceLabel } from '../../lib/format';
+import { Figure, LotClock, LotStatus } from '../ui/Data';
 import { ImagePlaceholder } from '../ui/Form';
 
 const lotHref = (lot) => `/auctionPage/${lot.id}`;
 
-// How far a live lot has run, as a fraction. Rendered as a hairline under the
-// image so a glance tells you whether you have hours or seconds — no label,
-// no badge, no text over the photograph.
-const elapsedFraction = (lot) => {
-  const start = new Date(lot.startTime).getTime();
-  const end = new Date(lot.endTime).getTime();
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
-  return Math.min(1, Math.max(0, (Date.now() - start) / (end - start)));
+const bidsText = (count, phase) => {
+  if (!count) return phase === 'closed' ? 'No bids' : 'No bids yet';
+  return `${count} ${count === 1 ? 'bid' : 'bids'}`;
 };
 
-const Frame = ({ lot, className = '', imageClassName = '' }) => (
-  <div className={`relative overflow-hidden bg-paper-3 ${className}`}>
+const Frame = ({ lot, className = '' }) => (
+  <div className={`overflow-hidden rounded-md bg-wall-2 ${className}`}>
     {lot.image ? (
-      <img
-        src={lot.image}
-        alt={lot.name}
-        loading="lazy"
-        className={`h-full w-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${imageClassName}`}
-      />
+      <img src={lot.image} alt="" loading="lazy" className="h-full w-full object-cover" />
     ) : (
       <ImagePlaceholder className="h-full w-full" />
     )}
-
-    {lot.isLive && (
-      <span className="absolute inset-x-0 bottom-0 h-[2px] bg-line-soft" aria-hidden="true">
-        <span
-          className="block h-full bg-signal"
-          style={{ width: `${elapsedFraction(lot) * 100}%` }}
-        />
-      </span>
-    )}
   </div>
 );
 
-/**
- * The list unit. A full-bleed row with hairline separation — the saleroom
- * catalogue, not a grid of product tiles.
- */
-export const LotRow = ({ lot, index }) => (
-  <Link
-    to={lotHref(lot)}
-    className="lot-row group grid grid-cols-[auto_1fr_auto] items-center gap-x-5 gap-y-4 border-b border-line-soft py-5 pl-4 pr-2 md:grid-cols-[3rem_6rem_1fr_auto_auto_auto] md:gap-6 md:py-6"
-  >
-    <span className="figure hidden text-xs text-bone-4 md:block">
-      {index != null ? String(index + 1).padStart(2, '0') : lotNumber(lot.id)}
-    </span>
-
-    <Frame
-      lot={lot}
-      className="h-20 w-20 md:h-24 md:w-24"
-      imageClassName="group-hover:scale-[1.06]"
-    />
-
-    <div className="min-w-0">
-      <div className="mb-2 flex items-center gap-3">
-        <LotStatus lot={lot} />
-        <span className="label text-[10px] text-bone-4">{lot.category}</span>
-      </div>
-      <h3 className="display truncate text-xl text-bone md:text-2xl">{lot.name}</h3>
-      <p className="mt-1.5 truncate text-xs text-bone-4">
-        {lot.sellerName ? `Consigned by ${lot.sellerName}` : 'Private consignor'}
-      </p>
-    </div>
-
-    <div className="hidden text-right md:block">
-      <p className="label mb-1.5 text-[10px]">Bids</p>
-      <p className="figure text-sm text-bone-2">{lot.bidCount}</p>
-    </div>
-
-    <div className="col-span-2 flex items-center justify-between gap-6 md:col-span-1 md:block md:text-right">
-      <div className="md:mb-1.5">
-        <p className="label text-[10px]">Current</p>
-      </div>
-      <Figure value={lot.currentBid} className="text-lg text-bone md:text-xl" />
-    </div>
-
-    <div className="hidden items-center gap-5 md:flex">
-      <Countdown end={lot.endTime} className="w-28 text-right text-sm" />
-      <ArrowRight
-        className="h-4 w-4 shrink-0 text-bone-4 transition-all duration-300 group-hover:translate-x-1 group-hover:text-signal"
-        aria-hidden="true"
-      />
-    </div>
-  </Link>
-);
-
-/**
- * The poster. Used where lots are browsed visually rather than scanned —
- * grids, rails, related lots.
- */
-export const LotCard = ({ lot, ratio = 'aspect-[4/5]' }) => {
-  const reduce = useReducedMotion();
-
+/** One line of the catalogue. Fixed columns, so prices and clocks line up. */
+export const LotRow = ({ lot }) => {
+  const phase = useLotPhase(lot);
   return (
-    <motion.div
-      initial={reduce ? false : { opacity: 0, y: 22 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.6, ease: EASE }}
-      className="group h-full"
+    <Link
+      to={lotHref(lot)}
+      className="group grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 border-b border-line py-4 md:grid-cols-[7rem_minmax(0,1fr)_9rem_12rem] md:items-center md:gap-x-8"
     >
-      <Link to={lotHref(lot)} className="flex h-full flex-col">
-        <Frame lot={lot} className={ratio} imageClassName="group-hover:scale-[1.04]" />
+      <Frame lot={lot} className="h-24 w-24 md:w-28" />
 
-        <div className="flex flex-1 flex-col border-x border-b border-line px-4 py-4">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <LotStatus lot={lot} />
-            <span className="figure text-[11px] text-bone-4">Lot {lotNumber(lot.id)}</span>
-          </div>
-
-          <h3 className="display line-clamp-2 text-xl leading-tight text-bone transition-colors group-hover:text-bone">
-            {lot.name}
-          </h3>
-
-          <p className="mt-1.5 truncate text-xs text-bone-4">{lot.sellerName || 'Private consignor'}</p>
-
-          <div className="mt-auto flex items-end justify-between gap-4 pt-5">
-            <div>
-              <p className="label mb-1 text-[10px]">Current bid</p>
-              <Figure value={lot.currentBid} className="text-lg text-bone" />
-            </div>
-            <div className="text-right">
-              <p className="label mb-1 text-[10px]">
-                {lot.isLive ? 'Closes in' : 'Status'}
-              </p>
-              <Countdown end={lot.endTime} className="text-sm" />
-            </div>
-          </div>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-3 text-sm text-ink-3">
+          <LotStatus lot={lot} />
+          <span>{lot.category}</span>
         </div>
-      </Link>
-    </motion.div>
+        <h3 className="display mt-1 line-clamp-2 text-lg underline-offset-4 group-hover:underline md:text-xl">{lot.name}</h3>
+        <p className="mt-1 hidden truncate text-sm text-ink-3 md:block">
+          {lot.sellerName ? `Seller: ${lot.sellerName}` : 'Private seller'}
+        </p>
+        <p className="mt-1.5 flex flex-wrap items-baseline gap-x-3 text-sm md:hidden">
+          <Figure value={lot.currentBid} className="text-base font-medium" />
+          <LotClock lot={lot} />
+        </p>
+      </div>
+
+      <div className="hidden md:block">
+        <p className="label">{priceLabel(lot, phase)}</p>
+        <Figure value={lot.currentBid} className="text-lg font-medium" />
+      </div>
+
+      <div className="hidden text-right text-[0.9375rem] md:block">
+        <LotClock lot={lot} />
+        <p className="mt-1 text-sm text-ink-3">{bidsText(lot.bidCount, phase)}</p>
+      </div>
+    </Link>
   );
 };
 
-/** Horizontal scroll-snap rail — a different rhythm from the vertical grid. */
-export const LotRail = ({ lots, cardWidth = 'w-[74vw] sm:w-[20rem]' }) => (
-  <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-2 md:-mx-10 md:px-10">
+/** Used where lots are browsed by photograph: grids, rails, related lots. */
+export const LotCard = ({ lot }) => {
+  const phase = useLotPhase(lot);
+  return (
+    <Link to={lotHref(lot)} className="group flex h-full flex-col">
+      <Frame lot={lot} className="aspect-[4/3]" />
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 text-sm">
+        <LotStatus lot={lot} />
+        <LotClock lot={lot} />
+      </div>
+      <h3 className="display mt-1.5 line-clamp-2 text-lg underline-offset-4 group-hover:underline">{lot.name}</h3>
+      <p className="mt-auto flex items-baseline gap-2 pt-2 text-sm text-ink-3">
+        <Figure value={lot.currentBid} className="text-lg font-medium text-ink" />
+        {bidsText(lot.bidCount, phase)}
+      </p>
+    </Link>
+  );
+};
+
+/** Sideways rail for a short set of lots. */
+export const LotRail = ({ lots }) => (
+  <div className="no-scrollbar -mx-5 flex snap-x scroll-px-5 gap-5 overflow-x-auto px-5 pb-2 pt-1 md:-mx-10 md:scroll-px-10 md:gap-6 md:px-10">
     {lots.map((lot) => (
-      <div key={lot.id} className={`${cardWidth} shrink-0 snap-start`}>
-        <LotCard lot={lot} ratio="aspect-[3/4]" />
+      <div key={lot.id} className="w-[72vw] shrink-0 snap-start sm:w-[19rem]">
+        <LotCard lot={lot} />
       </div>
     ))}
-  </div>
-);
-
-/** Compact line item for account panels and modals. */
-export const LotLine = ({ lot, trailing }) => (
-  <div className="flex items-center gap-4 border-b border-line-soft py-4 last:border-0">
-    <Link to={lotHref(lot)} className="group flex min-w-0 flex-1 items-center gap-4">
-      <Frame lot={lot} className="h-14 w-14 shrink-0" imageClassName="group-hover:scale-105" />
-      <div className="min-w-0">
-        <p className="truncate text-sm text-bone">{lot.name}</p>
-        <p className="mt-1 flex items-center gap-2 text-xs text-bone-4">
-          <Gavel className="h-3 w-3" aria-hidden="true" />
-          {lot.bidCount} {lot.bidCount === 1 ? 'bid' : 'bids'} · {money(lot.currentBid)}
-        </p>
-      </div>
-    </Link>
-    {trailing}
   </div>
 );

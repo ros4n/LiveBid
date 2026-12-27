@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { EASE } from '../../lib/motion';
-import { pad2 } from '../../lib/format';
-import { isClosingSoon, useCountdown } from '../../hooks/useCountdown';
+import { pad2, saleDate } from '../../lib/format';
+import { isClosingSoon, useCountdown, useLotPhase } from '../../hooks/useCountdown';
 
 /**
  * A figure that counts to its new value instead of snapping, and flashes once
@@ -57,46 +57,44 @@ export const Figure = ({ value, prefix = 'Rs ', precise = false, className = '',
   );
 };
 
-/** The live marker. Nothing else in the system is allowed to pulse. */
+/** Open for bids right now. */
 export const LiveTag = ({ label = 'Live', className = '' }) => (
-  <span className={`inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-signal ${className}`}>
-    <span className="live-dot" aria-hidden="true" />
+  <span className={`inline-flex items-center gap-1.5 text-sm font-medium text-baize ${className}`}>
+    <span className="h-2 w-2 rounded-full bg-baize" aria-hidden="true" />
     {label}
   </span>
 );
 
-export const Tag = ({ children, tone = 'default', className = '' }) => {
-  const tones = {
-    default: 'border-line text-bone-3',
-    bone: 'border-bone text-bone',
-    signal: 'border-signal text-signal',
-    settled: 'border-settled/60 text-settled',
-  };
+export const Tag = ({ children, className = '' }) => (
+  <span className={`inline-flex items-center text-sm text-ink-3 ${className}`}>{children}</span>
+);
+
+export const LotStatus = ({ lot, className = '' }) => {
+  const phase = useLotPhase(lot);
+  if (phase === 'live') return <LiveTag className={className} />;
+  return <Tag className={className}>{phase === 'upcoming' ? 'Upcoming' : 'Closed'}</Tag>;
+};
+
+/** The clock that matters for the lot's state, with the word that explains it. */
+export const LotClock = ({ lot, className = '' }) => {
+  const phase = useLotPhase(lot);
+  if (phase === 'closed') {
+    return <span className={`text-ink-3 ${className}`}>{saleDate(lot.endTime)}</span>;
+  }
   return (
-    <span
-      className={`inline-flex items-center border px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] ${tones[tone] ?? tones.default} ${className}`}
-    >
-      {children}
+    <span className={`inline-flex items-baseline gap-1.5 whitespace-nowrap ${className}`}>
+      <span className="text-ink-3">{phase === 'upcoming' ? 'Opens in' : 'Closes in'}</span>
+      <Countdown end={phase === 'upcoming' ? lot.startTime : lot.endTime} calm={phase === 'upcoming'} />
     </span>
   );
 };
 
-/** Status derived from the lot's own clock, so it can't disagree with the row. */
-export const LotStatus = ({ lot, className = '' }) => {
-  const upcoming = !useCountdown(lot.startTime).ended;
-  const { ended } = useCountdown(lot.endTime);
-
-  if (lot.isLive && !ended) return <LiveTag className={className} />;
-  if (upcoming) return <Tag className={className}>Upcoming</Tag>;
-  return <Tag className={className}>Closed</Tag>;
-};
-
 const Cell = ({ value, unit, urgent }) => (
-  <div className="flex flex-col items-center gap-1">
-    <span className={`figure text-2xl leading-none md:text-3xl ${urgent ? 'text-signal' : 'text-bone'}`}>
+  <div>
+    <span className={`display figure block text-3xl md:text-4xl ${urgent ? 'text-urgent' : 'text-ink'}`}>
       {pad2(value)}
     </span>
-    <span className="label text-[9px]">{unit}</span>
+    <span className="label">{unit}</span>
   </div>
 );
 
@@ -104,22 +102,22 @@ const Cell = ({ value, unit, urgent }) => (
  * `inline` for list rows, `panel` for the bid console. Both stop ticking the
  * moment the lot closes.
  */
-export const Countdown = ({ end, variant = 'inline', onEnd, className = '' }) => {
+export const Countdown = ({ end, variant = 'inline', onEnd, calm = false, className = '' }) => {
   const time = useCountdown(end, onEnd);
-  const urgent = isClosingSoon(time);
+  const urgent = !calm && isClosingSoon(time);
 
   if (variant === 'panel') {
     if (time.ended) {
       return (
         <div className={`flex items-baseline gap-3 ${className}`}>
-          <span className="display text-3xl text-bone-3">Closed</span>
+          <span className="display text-3xl text-ink-2">Closed</span>
         </div>
       );
     }
     return (
       <div className={`flex items-start gap-5 ${className}`}>
         {time.days > 0 && <Cell value={time.days} unit="Days" urgent={urgent} />}
-        <Cell value={time.hours} unit="Hrs" urgent={urgent} />
+        <Cell value={time.hours} unit="Hours" urgent={urgent} />
         <Cell value={time.minutes} unit="Min" urgent={urgent} />
         <Cell value={time.seconds} unit="Sec" urgent={urgent} />
       </div>
@@ -127,11 +125,11 @@ export const Countdown = ({ end, variant = 'inline', onEnd, className = '' }) =>
   }
 
   if (time.ended) {
-    return <span className={`figure text-bone-4 ${className}`}>Closed</span>;
+    return <span className={`figure text-ink-3 ${className}`}>Closed</span>;
   }
 
   return (
-    <span className={`figure ${urgent ? 'text-signal' : 'text-bone-2'} ${className}`}>
+    <span className={`figure ${urgent ? 'font-medium text-urgent' : 'text-ink'} ${className}`}>
       {time.days > 0
         ? `${time.days}d ${pad2(time.hours)}h ${pad2(time.minutes)}m`
         : `${pad2(time.hours)}:${pad2(time.minutes)}:${pad2(time.seconds)}`}
@@ -139,14 +137,9 @@ export const Countdown = ({ end, variant = 'inline', onEnd, className = '' }) =>
   );
 };
 
-/** Label-over-figure pair used in the hero band and account header. */
 export const Stat = ({ label, children, className = '' }) => (
   <div className={className}>
-    <div className="figure text-2xl text-bone md:text-3xl">{children}</div>
-    <div className="label mt-2">{label}</div>
+    <div className="display figure text-2xl md:text-3xl">{children}</div>
+    <div className="label mt-1">{label}</div>
   </div>
-);
-
-export const Rule = ({ className = '' }) => (
-  <hr className={`border-0 border-t border-line ${className}`} />
 );

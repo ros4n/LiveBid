@@ -1,14 +1,14 @@
 import { useContext, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowRight } from '@phosphor-icons/react';
+import { CaretRight } from '@phosphor-icons/react';
 import { AuthContext } from '../context/AuthContext';
 import { useWatchlist } from '../hooks/useWatchlist';
 import { money } from '../lib/format';
 import { EASE } from '../lib/motion';
-import { Container } from '../components/layout/Section';
-import { Button, ActionLink } from '../components/ui/Button';
-import { Reveal } from '../components/ui/Motion';
+import { Container, PageTitle } from '../components/layout/Section';
+import { Paddle } from '../components/ui/Paddle';
+import { ActionLink } from '../components/ui/Button';
 import { BidsPanel, SavedPanel, WonPanel } from '../components/account/Panels';
 import { SellingPanel } from '../components/account/SellingPanel';
 
@@ -20,20 +20,17 @@ const TABS = [
   { id: 'saved', label: 'Saved' },
 ];
 
-const OverviewCard = ({ label, body, onClick }) => (
+const OverviewRow = ({ label, body, onClick }) => (
   <button
     type="button"
     onClick={onClick}
-    className="group flex items-start justify-between gap-6 border-b border-line py-7 text-left transition-colors hover:bg-bone/2"
+    className="group flex w-full items-center justify-between gap-6 border-b border-line py-5 text-left"
   >
-    <div>
-      <p className="display text-2xl text-bone md:text-3xl">{label}</p>
-      <p className="mt-2 max-w-sm text-sm text-bone-3">{body}</p>
-    </div>
-    <ArrowRight
-      className="mt-2 h-5 w-5 shrink-0 text-bone-4 transition-all duration-300 group-hover:translate-x-1 group-hover:text-signal"
-      aria-hidden="true"
-    />
+    <span>
+      <span className="display block text-xl underline-offset-4 group-hover:underline md:text-2xl">{label}</span>
+      <span className="mt-1 block text-base text-ink-2">{body}</span>
+    </span>
+    <CaretRight className="h-5 w-5 shrink-0 text-ink-3" aria-hidden="true" />
   </button>
 );
 
@@ -52,45 +49,31 @@ const Account = () => {
     setRefreshing(false);
   };
 
-  const firstName = user?.name?.split(' ')[0] || 'there';
-
   return (
-    <div className="pt-18">
-      {/* Ledger header: who you are and what you can spend. */}
-      <Container className="py-14 md:py-20">
-        <Reveal>
-          <p className="label mb-5">Account</p>
-          <div className="grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:items-end">
-            <h1 className="display text-[clamp(2.5rem,7vw,5.5rem)] leading-[0.9] text-bone">
-              Good to see you,
-              <br />
-              {firstName}.
-            </h1>
-
-            <div className="border-t border-line pt-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-              <p className="label mb-3">Balance available</p>
-              <p className="figure text-4xl text-bone md:text-5xl">
-                {money(user?.balance ?? 0, { precise: true })}
-              </p>
-              <Button variant="quiet" size="sm" onClick={refresh} disabled={refreshing} className="mt-4 px-0">
-                {refreshing ? 'Refreshing…' : 'Refresh balance'}
-              </Button>
-            </div>
+    <div className="pt-16">
+      <PageTitle title="Your account" note={user?.email}>
+        <div className="flex items-end gap-6">
+          <Paddle tone="lead" className="h-16">{String(user?.id ?? 0).padStart(3, '0')}</Paddle>
+          <div>
+            <p className="label">Balance</p>
+            <p className="display figure text-3xl md:text-4xl">{money(user?.balance ?? 0)}</p>
+            <button type="button" onClick={refresh} disabled={refreshing} className="link mt-1 text-sm text-ink-2">
+              {refreshing ? 'Refreshing…' : 'Refresh'}
+            </button>
           </div>
-        </Reveal>
-      </Container>
+        </div>
+      </PageTitle>
 
-      <div className="sticky top-18 z-30 border-y border-line bg-paper/90 backdrop-blur-xl">
+      <div className="sticky top-16 z-30 border-y border-line bg-wall">
         <Container>
-          <div className="no-scrollbar flex items-center gap-8 overflow-x-auto py-4">
+          <div className="no-scrollbar flex items-center gap-6 overflow-x-auto">
             {TABS.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`shrink-0 border-b-2 pb-1 text-[13px] uppercase tracking-widest transition-colors ${
-                  tab === item.id ? 'border-signal text-bone' : 'border-transparent text-bone-4 hover:text-bone-2'
-                }`}
+                aria-current={tab === item.id ? 'true' : undefined}
+                className="tab"
               >
                 {item.label}
               </button>
@@ -99,7 +82,7 @@ const Account = () => {
         </Container>
       </div>
 
-      <Container className="py-12 md:py-16">
+      <Container className="pb-20 pt-8 md:pt-10">
         <motion.div
           key={tab}
           initial={{ opacity: 0, y: 10 }}
@@ -109,44 +92,34 @@ const Account = () => {
           {tab === 'overview' && (
             <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr] lg:gap-20">
               <div className="border-t border-line">
-                <OverviewCard
+                <OverviewRow
                   label="Your bids"
-                  body="Every lot you're competing for, with its live standing price."
+                  body="Lots you have bid on, with their current price."
                   onClick={() => setTab('bids')}
                 />
-                <OverviewCard
+                <OverviewRow
                   label="Won"
-                  body="Lots you took, and what they settled at."
+                  body="Lots you won, and what you paid."
                   onClick={() => setTab('won')}
                 />
-                <OverviewCard
+                <OverviewRow
                   label="Selling"
-                  body="Your consignments, their paddles and their clocks."
+                  body="Lots you listed, their bidders and their clocks."
                   onClick={() => setTab('selling')}
                 />
-                <OverviewCard
-                  label={`Saved${watchlist.lots.length ? ` · ${watchlist.lots.length}` : ''}`}
-                  body="Lots you're watching without having committed a bid."
+                <OverviewRow
+                  label={`Saved${watchlist.lots.length ? ` (${watchlist.lots.length})` : ''}`}
+                  body="Lots you are keeping an eye on."
                   onClick={() => setTab('saved')}
                 />
               </div>
 
-              <aside className="lg:pt-7">
-                <div className="border border-line p-8">
-                  <p className="label mb-4">Have something to sell?</p>
-                  <p className="display text-3xl leading-tight text-bone">
-                    The room is
-                    <br />
-                    already here.
-                  </p>
-                  <p className="mt-4 text-sm leading-relaxed text-bone-3">
-                    Listing is free and takes about two minutes. You set the
-                    opening price and the closing time.
-                  </p>
-                  <ActionLink to="/create-auction" variant="signal" size="md" className="mt-7 w-full">
-                    Consign a lot
-                  </ActionLink>
-                </div>
+              <aside className="self-start rounded-xl bg-sheet p-6 md:p-8">
+                <h2 className="display text-2xl">Have something to sell?</h2>
+                <p className="mt-2 text-base leading-relaxed text-ink-2">
+                  Listing is free. You set the opening price and the closing time.
+                </p>
+                <ActionLink to="/create-auction" className="mt-5">Sell a lot</ActionLink>
               </aside>
             </div>
           )}

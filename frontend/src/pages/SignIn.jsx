@@ -41,18 +41,17 @@ const SignIn = () => {
 
   return (
     <AuthShell
-      statement={['Take a paddle.', 'Watch the clock.', 'Win the lot.']}
-      note="Your bids, watchlist and consignments live in one account. Registration for any individual lot stays free."
-      footnote="Bids are binding and public."
+      statement="Pick up your paddle"
+      note="Your bids, saved lots and sales are all in one account. Registering for a lot is always free."
+      footnote="Bids are public and binding"
     >
-      <p className="label mb-4">Sign in</p>
-      <h2 className="display text-4xl leading-tight text-bone">Welcome back.</h2>
-      <p className="mt-4 text-sm text-bone-3">
+      <h1 className="display text-4xl">Sign in</h1>
+      <p className="mt-3 text-base text-ink-2">
         New here?{' '}
-        <Link to="/register" className="link-draw text-bone">Create an account</Link>
+        <Link to="/register" className="link text-ink">Create an account</Link>
       </p>
 
-      <form onSubmit={submit} className="mt-10 space-y-6">
+      <form onSubmit={submit} className="mt-8 space-y-5">
         <Field
           label="Email"
           type="email"
@@ -61,7 +60,6 @@ const SignIn = () => {
           required
           value={form.email}
           onChange={set('email')}
-          placeholder="you@example.com"
         />
         <Field
           label="Password"
@@ -71,17 +69,17 @@ const SignIn = () => {
           required
           value={form.password}
           onChange={set('password')}
-          placeholder="••••••••"
+         
         />
 
         {error && <Notice tone="error">{error}</Notice>}
 
-        <Button type="submit" variant="signal" size="block" disabled={submitting}>
+        <Button type="submit" size="block" disabled={submitting}>
           {submitting ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
 
-      <p className="mt-8 text-xs leading-relaxed text-bone-4">
+      <p className="mt-6 text-sm leading-relaxed text-ink-3">
         By continuing you agree to the terms of sale and the privacy policy.
       </p>
     </AuthShell>

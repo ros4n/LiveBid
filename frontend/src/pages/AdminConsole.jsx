@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Eye, Trash, PencilSimple, ArrowsClockwise } from '@phosphor-icons/react';
+import { useNavigate } from 'react-router-dom';
+import { Eye, SignOut, Trash, PencilSimple, ArrowsClockwise } from '@phosphor-icons/react';
 import { AuthContext } from '../context/AuthContext';
 import {
   closeExpiredAuctions,
@@ -14,6 +14,8 @@ import {
 } from '../api/auth';
 import { initialOf, lotNumber, money, saleTime } from '../lib/format';
 import { Container } from '../components/layout/Section';
+import { Wordmark } from '../components/layout/Wordmark';
+import { Paddle } from '../components/ui/Paddle';
 import { Button } from '../components/ui/Button';
 import { Field, ImagePlaceholder } from '../components/ui/Form';
 import { Modal } from '../components/ui/Modal';
@@ -54,22 +56,56 @@ const normalizeAdminRow = (raw) => {
   };
 };
 
-/** Fourteen-day activity, drawn without pulling in a chart library. */
-const Sparkline = ({ data, empty }) => {
-  if (!data?.length || data.every((d) => d.count === 0)) {
-    return <p className="py-8 text-center text-xs text-bone-4">{empty}</p>;
-  }
-  const max = Math.max(1, ...data.map((d) => d.count));
+const shortDay = (day) => new Date(`${day}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+/** Fourteen days of counts. Point at a bar, or use the arrow keys, to read it. */
+const DailyBars = ({ title, data, empty }) => {
+  const [active, setActive] = useState(null);
+  const total = data?.reduce((sum, d) => sum + d.count, 0) ?? 0;
+  const max = Math.max(1, ...(data ?? []).map((d) => d.count));
+  const shown = active !== null ? data?.[active] : null;
+
+  const onKeyDown = (event) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    setActive((i) => Math.min(data.length - 1, Math.max(0, (i ?? data.length - 1) + step)));
+  };
+
   return (
-    <div className="flex h-24 items-end gap-1.5 border-b border-line">
-      {data.map((day) => (
-        <div
-          key={day.day}
-          title={`${day.day}: ${day.count}`}
-          className="flex-1 bg-signal/70 transition-colors hover:bg-signal"
-          style={{ height: `${Math.max(3, (day.count / max) * 100)}%` }}
-        />
-      ))}
+    <div>
+      <h2 className="font-medium">{title}</h2>
+      <p className="figure text-sm text-ink-3" aria-live="polite">
+        {shown ? `${shown.count} on ${shortDay(shown.day)}` : `${total} in 14 days`}
+      </p>
+      {total === 0 ? (
+        <p className="py-8 text-sm text-ink-3">{empty}</p>
+      ) : (
+        <>
+          <div
+            role="img"
+            tabIndex={0}
+            aria-label={`${title}: ${data.map((d) => `${shortDay(d.day)} ${d.count}`).join(', ')}`}
+            onKeyDown={onKeyDown}
+            onBlur={() => setActive(null)}
+            onPointerLeave={() => setActive(null)}
+            className="mt-4 flex h-28 border-b border-line"
+          >
+            {data.map((day, index) => (
+              <div key={day.day} onPointerEnter={() => setActive(index)} className="flex flex-1 items-end justify-center px-px">
+                <div
+                  className={`w-full max-w-6 rounded-t ${active === index ? 'bg-ink' : 'bg-baize'}`}
+                  style={{ height: day.count ? `${(day.count / max) * 100}%` : 0 }}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="mt-1.5 flex justify-between text-sm text-ink-3">
+            <span>{shortDay(data[0].day)}</span>
+            <span>{shortDay(data[data.length - 1].day)}</span>
+          </div>
+        </>
+      )}
     </div>
   );
 };
@@ -235,36 +271,30 @@ const AdminConsole = () => {
   return (
     <div className="min-h-dvh">
       {/* Console bar — deliberately not the public header. */}
-      <header className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur-xl">
-        <Container>
-          <div className="flex h-16 items-center justify-between gap-6">
-            <div className="flex items-baseline gap-4">
-              <Link to="/" className="display text-lg text-bone">LiveBid</Link>
-              <span className="label text-[10px] text-signal">Console</span>
-            </div>
-
-            <div className="flex items-center gap-6">
-              <nav className="flex items-center gap-6">
-                {['auctions', 'users'].map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => { setTab(id); setQuery(''); }}
-                    className={`border-b-2 pb-1 text-[13px] uppercase tracking-[0.1em] transition-colors ${
-                      tab === id ? 'border-signal text-bone' : 'border-transparent text-bone-4 hover:text-bone-2'
-                    }`}
-                  >
-                    {id === 'auctions' ? 'Lots' : 'Accounts'}
-                  </button>
-                ))}
-              </nav>
-              <Button variant="ghost" size="sm" onClick={signOut}>Sign out</Button>
-            </div>
-          </div>
+      <header className="sticky top-0 z-40 border-b border-line bg-wall">
+        <Container className="flex h-14 items-center gap-4 sm:gap-6">
+          <Wordmark />
+          <nav aria-label="Admin" className="flex items-center gap-4 sm:gap-6">
+            {[['auctions', 'Lots'], ['users', 'Accounts']].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => { setTab(id); setQuery(''); }}
+                aria-current={tab === id ? 'page' : undefined}
+                className="tab"
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+          <button type="button" onClick={signOut} aria-label="Sign out" className="ml-auto flex h-10 items-center gap-2 text-[0.9375rem] text-ink-2 hover:text-ink">
+            <SignOut className="h-5 w-5" aria-hidden="true" />
+            <span className="hidden sm:inline">Sign out</span>
+          </button>
         </Container>
       </header>
 
-      <Container className="py-10">
+      <Container className="pb-20 pt-8">
         {error && <Notice tone="error" className="mb-6">{error}</Notice>}
         {notice && <Notice tone="success" className="mb-6">{notice}</Notice>}
 
@@ -272,42 +302,36 @@ const AdminConsole = () => {
           <>
             <div className="mb-10 grid grid-cols-2 gap-6 border-b border-line pb-8 md:grid-cols-4">
               <Stat label="Lots total">{stats.total}</Stat>
-              <Stat label="Live now"><span className="text-signal">{stats.live}</span></Stat>
+              <Stat label="Live now">{stats.live}</Stat>
               <Stat label="Upcoming">{stats.upcoming}</Stat>
-              <Stat label="Settled">{stats.ended}</Stat>
+              <Stat label="Closed">{stats.ended}</Stat>
             </div>
 
             {analytics && (
               <div className="mb-10 grid gap-8 border-b border-line pb-10 lg:grid-cols-3">
+                <DailyBars title="Bids placed" data={analytics.bids_by_day} empty="No bids in the last 14 days" />
+                <DailyBars title="Lots listed" data={analytics.auctions_by_day} empty="No lots listed in the last 14 days" />
                 <div>
-                  <p className="label mb-4">Lots listed · 14 days</p>
-                  <Sparkline data={analytics.auctions_by_day} empty="No lots listed in this window." />
-                </div>
-                <div>
-                  <p className="label mb-4">Bids placed · 14 days</p>
-                  <Sparkline data={analytics.bids_by_day} empty="No bids in this window." />
-                </div>
-                <div>
-                  <p className="label mb-4">By department</p>
+                  <h2 className="mb-4 font-medium">Lots by department</h2>
                   {analytics.category_breakdown?.length ? (
                     <div className="space-y-3">
                       {analytics.category_breakdown.map((row) => {
                         const max = Math.max(1, ...analytics.category_breakdown.map((c) => c.count));
                         return (
                           <div key={row.category}>
-                            <div className="mb-1.5 flex justify-between text-xs text-bone-3">
+                            <div className="mb-1 flex justify-between text-sm text-ink-2">
                               <span>{row.category}</span>
                               <span className="figure">{row.count}</span>
                             </div>
-                            <div className="h-px bg-line">
-                              <div className="h-px bg-signal" style={{ width: `${(row.count / max) * 100}%` }} />
+                            <div className="h-2 rounded-r bg-wall-2">
+                              <div className="h-2 rounded-r bg-baize" style={{ width: `${(row.count / max) * 100}%` }} />
                             </div>
                           </div>
                         );
                       })}
                     </div>
                   ) : (
-                    <p className="py-8 text-center text-xs text-bone-4">No lots yet.</p>
+                    <p className="py-8 text-center text-sm text-ink-3">No lots yet.</p>
                   )}
                 </div>
               </div>
@@ -317,20 +341,20 @@ const AdminConsole = () => {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search lots or consignors"
+                placeholder="Search lots or sellers"
                 aria-label="Search lots"
-                className="control h-10 w-auto min-w-[16rem] flex-1 py-0 text-sm"
+                className="control h-11 w-full py-0 sm:w-auto sm:min-w-[16rem] sm:flex-1"
               />
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 aria-label="Filter by status"
-                className="control h-10 w-auto py-0 text-sm"
+                className="control h-11 w-auto py-0"
               >
                 <option value="all">All lots</option>
                 <option value="live">Live</option>
                 <option value="upcoming">Upcoming</option>
-                <option value="ended">Settled</option>
+                <option value="ended">Closed</option>
               </select>
               <Button variant="ghost" size="md" onClick={settleExpired} disabled={settling}>
                 <ArrowsClockwise className="h-4 w-4" aria-hidden="true" />
@@ -341,12 +365,12 @@ const AdminConsole = () => {
             {loading ? (
               <div className="flex justify-center py-24"><Spinner /></div>
             ) : visibleRows.length === 0 ? (
-              <p className="border border-dashed border-line py-20 text-center text-sm text-bone-4">No lots match.</p>
+              <p className="border-t border-line py-10 text-ink-2">No lots match.</p>
             ) : (
               <div className="border-t border-line">
                 {visibleRows.map((row) => (
-                  <div key={row.id} className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-5 border-b border-line-soft py-4">
-                    <div className="h-14 w-14 overflow-hidden bg-paper-3">
+                  <div key={row.id} className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-4 border-b border-line-soft py-4">
+                    <div className="h-14 w-14 overflow-hidden rounded-md bg-wall-2">
                       {row.image ? (
                         <img src={row.image} alt="" className="h-full w-full object-cover" />
                       ) : (
@@ -355,27 +379,27 @@ const AdminConsole = () => {
                     </div>
 
                     <div className="min-w-0">
-                      <div className="mb-1.5 flex flex-wrap items-center gap-3">
-                        {row.isLive ? <LiveTag /> : <Tag>{row.isUpcoming ? 'Upcoming' : 'Settled'}</Tag>}
-                        <span className="figure text-[11px] text-bone-4">Lot {lotNumber(row.id)}</span>
+                      <div className="mb-0.5 flex flex-wrap items-center gap-3">
+                        {row.isLive ? <LiveTag /> : <Tag>{row.isUpcoming ? 'Upcoming' : 'Closed'}</Tag>}
+                        <span className="figure text-sm text-ink-3">Lot {lotNumber(row.id)}</span>
                       </div>
-                      <p className="truncate text-sm text-bone">{row.title}</p>
-                      <p className="mt-1 truncate text-xs text-bone-4">
-                        {row.sellerName} · {row.bidCount} {row.bidCount === 1 ? 'bid' : 'bids'} · {money(row.currentBid)}
+                      <p className="truncate font-medium">{row.title}</p>
+                      <p className="figure mt-0.5 truncate text-sm text-ink-3">
+                        {money(row.currentBid)}, {row.bidCount} {row.bidCount === 1 ? 'bid' : 'bids'}, {row.sellerName}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <Button variant="ghost" size="sm" onClick={() => { setSelected(row); setMode('details'); }}>
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Button variant="ghost" size="sm" aria-label={`View ${row.title}`} onClick={() => { setSelected(row); setMode('details'); }}>
+                        <Eye className="h-4 w-4" aria-hidden="true" />
                       </Button>
                       <Button
-                        variant="ghost"
+                        variant="ghost-danger"
                         size="sm"
-                        className="border-signal/40 text-signal-2 hover:border-signal hover:text-signal"
+                        aria-label={`Remove ${row.title}`}
                         onClick={() => { setSelected(row); setMode('delete'); }}
                       >
-                        <Trash className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Trash className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </div>
                   </div>
@@ -390,46 +414,45 @@ const AdminConsole = () => {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search accounts"
               aria-label="Search accounts"
-              className="control mb-8 h-10 py-0 text-sm"
+              className="control mb-6 h-11 py-0"
             />
 
             {loading ? (
               <div className="flex justify-center py-24"><Spinner /></div>
             ) : visibleUsers.length === 0 ? (
-              <p className="border border-dashed border-line py-20 text-center text-sm text-bone-4">No accounts match.</p>
+              <p className="border-t border-line py-10 text-ink-2">No accounts match.</p>
             ) : (
               <div className="border-t border-line">
                 {visibleUsers.map((person) => (
-                  <div key={person.id} className="flex items-center gap-5 border-b border-line-soft py-4">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center border border-line text-xs text-bone-3">
-                      {initialOf(person.name)}
-                    </span>
+                  <div key={person.id} className="flex items-center gap-4 border-b border-line-soft py-4">
+                    <Paddle className="h-11">{initialOf(person.name)}</Paddle>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm text-bone">{person.name}</p>
-                      <p className="truncate text-xs text-bone-4">{person.email} · #{person.id}</p>
+                      <p className="truncate font-medium">{person.name}</p>
+                      <p className="truncate text-sm text-ink-3">{person.email}</p>
                     </div>
-                    <p className="figure hidden text-sm text-settled sm:block">
+                    <p className="figure hidden sm:block">
                       {money(person.balance || 0, { precise: true })}
                     </p>
                     <div className="flex items-center gap-2">
                       <Button
                         variant="ghost"
                         size="sm"
+                        aria-label={`Change balance for ${person.name}`}
                         onClick={() => {
                           setSelected(person);
                           setBalanceDraft(String(person.balance ?? 0));
                           setMode('balance');
                         }}
                       >
-                        <PencilSimple className="h-3.5 w-3.5" aria-hidden="true" />
+                        <PencilSimple className="h-4 w-4" aria-hidden="true" />
                       </Button>
                       <Button
-                        variant="ghost"
+                        variant="ghost-danger"
                         size="sm"
-                        className="border-signal/40 text-signal-2 hover:border-signal hover:text-signal"
+                        aria-label={`Delete ${person.name}`}
                         onClick={() => { setSelected(person); setMode('deleteUser'); }}
                       >
-                        <Trash className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Trash className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </div>
                   </div>
@@ -450,7 +473,7 @@ const AdminConsole = () => {
       >
         {selected && (
           <div className="space-y-6">
-            <div className="aspect-[16/9] w-full overflow-hidden bg-paper-3">
+            <div className="aspect-[16/9] w-full overflow-hidden rounded-md bg-wall-2">
               {selected.image ? (
                 <img src={selected.image} alt="" className="h-full w-full object-cover" />
               ) : (
@@ -461,36 +484,36 @@ const AdminConsole = () => {
             <dl className="grid gap-x-8 sm:grid-cols-2">
               {[
                 ['Department', selected.category],
-                ['Consignor', `${selected.sellerName} (#${selected.sellerId})`],
-                ['Consignor email', selected.sellerEmail],
+                ['Seller', `${selected.sellerName} (#${selected.sellerId})`],
+                ['Seller email', selected.sellerEmail],
                 ['Opening price', money(selected.startingPrice)],
-                ['Standing bid', money(selected.currentBid, { precise: true })],
+                ['Current bid', money(selected.currentBid, { precise: true })],
                 ['Bids', String(selected.bidCount)],
                 ['Opens', saleTime(selected.startTime, { withYear: true })],
                 ['Closes', saleTime(selected.endTime, { withYear: true })],
               ].map(([term, value]) => (
                 <div key={term} className="flex items-baseline justify-between gap-4 border-b border-line-soft py-2.5">
-                  <dt className="label text-[10px]">{term}</dt>
-                  <dd className="truncate text-right text-sm text-bone-2">{value}</dd>
+                  <dt className="text-ink-3">{term}</dt>
+                  <dd className="truncate text-right text-sm text-ink-2">{value}</dd>
                 </div>
               ))}
             </dl>
 
             {selected.isEnded && selected.winnerId && (
-              <div className="border border-settled/40 bg-settled/[0.05] p-4">
-                <p className="label mb-2 text-settled">Winner</p>
-                <p className="text-sm text-bone">{selected.winnerName} · #{selected.winnerId}</p>
-                {selected.winnerEmail && <p className="mt-1 text-xs text-bone-3">{selected.winnerEmail}</p>}
+              <div className="rounded-lg bg-wall p-4">
+                <p className="label mb-1">Winner</p>
+                <p className="text-sm text-ink">{selected.winnerName}</p>
+                {selected.winnerEmail && <p className="mt-1 text-sm text-ink-2">{selected.winnerEmail}</p>}
                 {selected.winnerBalance != null && (
-                  <p className="mt-1 text-xs text-bone-3">Balance {money(selected.winnerBalance, { precise: true })}</p>
+                  <p className="mt-1 text-sm text-ink-2">Balance {money(selected.winnerBalance, { precise: true })}</p>
                 )}
               </div>
             )}
 
             <div>
-              <p className="label mb-2">Catalogue note</p>
-              <p className="whitespace-pre-line text-sm leading-relaxed text-bone-3">
-                {selected.description || 'No note provided.'}
+              <p className="label mb-2">Description</p>
+              <p className="whitespace-pre-line text-sm leading-relaxed text-ink-2">
+                {selected.description || 'No description'}
               </p>
             </div>
           </div>
@@ -507,14 +530,14 @@ const AdminConsole = () => {
         footer={(
           <>
             <Button variant="ghost" size="md" onClick={() => setMode(null)}>Cancel</Button>
-            <Button variant="signal" size="md" onClick={removeAuction} disabled={busy}>
+            <Button variant="primary" size="md" onClick={removeAuction} disabled={busy}>
               {busy ? 'Removing…' : 'Remove'}
             </Button>
           </>
         )}
       >
-        <p className="text-sm text-bone-3">
-          <span className="text-bone">{selected?.title}</span> and its bid history will be deleted.
+        <p className="text-sm text-ink-2">
+          <span className="text-ink">{selected?.title}</span> and its bid history will be deleted.
         </p>
       </Modal>
 
@@ -528,7 +551,7 @@ const AdminConsole = () => {
         footer={(
           <>
             <Button variant="ghost" size="md" onClick={() => setMode(null)}>Cancel</Button>
-            <Button variant="signal" size="md" onClick={saveBalance} disabled={busy}>
+            <Button variant="primary" size="md" onClick={saveBalance} disabled={busy}>
               {busy ? 'Saving…' : 'Update balance'}
             </Button>
           </>
@@ -537,7 +560,7 @@ const AdminConsole = () => {
         <div className="space-y-5">
           <div className="flex items-baseline justify-between border-b border-line-soft pb-3">
             <span className="label">Current</span>
-            <span className="figure text-sm text-bone">{money(selected?.balance || 0, { precise: true })}</span>
+            <span className="figure text-sm text-ink">{money(selected?.balance || 0, { precise: true })}</span>
           </div>
           <Field
             label="New balance"
@@ -560,14 +583,14 @@ const AdminConsole = () => {
         footer={(
           <>
             <Button variant="ghost" size="md" onClick={() => setMode(null)}>Cancel</Button>
-            <Button variant="signal" size="md" onClick={removeUser} disabled={busy}>
+            <Button variant="primary" size="md" onClick={removeUser} disabled={busy}>
               {busy ? 'Deleting…' : 'Delete'}
             </Button>
           </>
         )}
       >
-        <p className="text-sm text-bone-3">
-          <span className="text-bone">{selected?.name}</span> will be removed along with their bids and consignments.
+        <p className="text-sm text-ink-2">
+          <span className="text-ink">{selected?.name}</span> will be removed along with their bids and lots.
         </p>
       </Modal>
     </div>

@@ -1,166 +1,110 @@
 @import "tailwindcss";
 
 /* ===========================================================================
-   LIVEBID — "Saleroom" design system
+   LIVEBID design system
    ---------------------------------------------------------------------------
-   An editorial auction-house language, not a product dashboard.
+   A bright saleroom: pale walls so photographs of any quality read clearly,
+   and one brand colour taken from the green baize on an auctioneer's table.
 
-   Surface   warm near-black paper; depth comes from hairline rules and
-             negative space, not from stacked cards and shadows.
-   Signal    one accent (vermillion) and it means exactly one thing: this is
-             live / this is the action. Everything else is paper and bone.
-   Type      Prata sets the editorial voice at display sizes; Space Grotesk
-             carries every functional surface and all tabular figures.
-   Shape     square by default. Radius is a deliberate exception (2px on
-             controls, a circle on the live dot), never a default mood.
+   Baize    the brand and every primary action.
+   Urgent   red, only for a lot in its last hour and for errors. Never decor.
+   Type     Bricolage Grotesque for headings, Mozilla Text for everything else.
+   Paddle   the signature. Bidders, and only bidders, are drawn as paddles.
    =========================================================================== */
 
 @font-face {
-  font-family: prata;
-  src: url("./assets/fonts/Prata-Regular.ttf");
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: grotesk;
-  src: url("./assets/fonts/SpaceGrotesk-Regular.ttf");
-  font-weight: 400;
+  font-family: bricolage;
+  src: url("./assets/fonts/BricolageGrotesque-Variable.woff2") format("woff2");
+  font-weight: 200 800;
   font-display: swap;
 }
 @font-face {
-  font-family: grotesk;
-  src: url("./assets/fonts/SpaceGrotesk-Medium.ttf");
-  font-weight: 500;
-  font-display: swap;
-}
-@font-face {
-  font-family: grotesk;
-  src: url("./assets/fonts/SpaceGrotesk-SemiBold.ttf");
-  font-weight: 600;
-  font-display: swap;
-}
-@font-face {
-  font-family: grotesk;
-  src: url("./assets/fonts/SpaceGrotesk-Bold.ttf");
-  font-weight: 700;
+  font-family: mozilla;
+  src: url("./assets/fonts/MozillaText-VariableFont_wght.woff2") format("woff2");
+  font-weight: 200 700;
   font-display: swap;
 }
 
 @theme {
-  /* Paper — the room. Warm blacks, never pure #000. */
-  --color-paper: #0b0b0c;
-  --color-paper-2: #101012;
-  --color-paper-3: #17171a;
-  --color-paper-4: #1f1f23;
-  --color-paper-5: #2a2a2f;
+  --color-wall: #f1f4f2;
+  --color-wall-2: #e3e8e5;
+  --color-wall-3: #c8d2cd;
+  --color-sheet: #ffffff;
 
-  /* Bone — ink on paper. */
-  --color-bone: #f2f0eb;
-  --color-bone-2: #c7c4bd;
-  --color-bone-3: #8d8a84;
-  --color-bone-4: #5e5c58;
+  --color-ink: #13201b;
+  --color-ink-2: #44524c;
+  --color-ink-3: #5b6963;
 
-  /* Signal — live, urgent, primary action. Used sparingly, never decorative. */
-  --color-signal: #ff3b14;
-  --color-signal-2: #ff6a45;
-  --color-signal-3: #c02a0c;
+  --color-baize: #0d5c43;
+  --color-baize-deep: #0a4734;
+  --color-chalk: #bcd6cb; /* secondary text on baize */
 
-  /* Settled — a won lot, a cleared balance. Quiet by design. */
-  --color-settled: #35c08a;
+  --color-urgent: #b3123a;
 
-  --color-line: rgba(242, 240, 235, 0.14);
-  --color-line-soft: rgba(242, 240, 235, 0.07);
+  --color-line: rgba(19, 32, 27, 0.16);
+  --color-line-soft: rgba(19, 32, 27, 0.09);
+  --color-line-control: #7f8b85; /* 3:1 against the wall, for field edges */
 
-  --font-display: prata, Georgia, "Times New Roman", serif;
-  --font-sans: grotesk, "Segoe UI", system-ui, sans-serif;
+  --font-display: bricolage, "Segoe UI", system-ui, sans-serif;
+  --font-sans: mozilla, "Segoe UI", system-ui, sans-serif;
 
-  --animate-ticker: ticker 42s linear infinite;
-  --animate-live-pulse: livePulse 2.4s ease-in-out infinite;
-  --animate-sweep: sweep 1.6s ease-out infinite;
-  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ── Base ──────────────────────────────────────────────────────────────── */
 
-html {
-  scroll-behavior: smooth;
-  -webkit-text-size-adjust: 100%;
-}
+html { -webkit-text-size-adjust: 100%; }
 
 body {
-  font-family: grotesk, "Segoe UI", system-ui, sans-serif;
-  background-color: #0b0b0c;
-  color: var(--color-bone);
+  font-family: var(--font-sans);
+  background-color: var(--color-wall);
+  color: var(--color-ink);
   min-height: 100dvh;
-  font-feature-settings: "ss01", "ss03";
   -webkit-font-smoothing: antialiased;
 }
 
-/* A faint film grain over the whole page: gives the near-black paper a
-   texture so large flat areas don't band on cheap panels. Fixed and
-   pointer-transparent so it never costs a repaint while scrolling. */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  pointer-events: none;
-  opacity: 0.16;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-}
-
-::selection {
-  background: var(--color-signal);
-  color: #fff;
-}
+::selection { background: var(--color-baize); color: #fff; }
 
 button { cursor: pointer; }
 
-.font-display {
-  font-family: prata, Georgia, "Times New Roman", serif;
-  font-weight: 400;
-}
-
-/* Display type: optical tightening that only reads right at large sizes. */
 .display {
-  font-family: prata, Georgia, "Times New Roman", serif;
-  font-weight: 400;
-  line-height: 0.92;
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.08;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
-/* Every figure that can change — bids, counts, clocks — is tabular so the
-   layout never jitters mid-update. */
-.figure {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-  letter-spacing: -0.01em;
-}
+/* Every figure that can change is tabular so the layout never jitters. */
+.figure { font-variant-numeric: tabular-nums; }
 
-/* Small caps label used for metadata. The only "eyebrow" in the system. */
+/* Names a value or a control. Never sits above a heading. */
 .label {
-  font-size: 0.6875rem;
-  line-height: 1;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
   font-weight: 500;
-  color: var(--color-bone-3);
+  color: var(--color-ink-3);
 }
 
-.rule { border-color: var(--color-line); }
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: -4rem;
+  z-index: 90;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: #fff;
+}
+.skip-link:focus { top: 0.5rem; }
 
 /* ── Focus ─────────────────────────────────────────────────────────────── */
 
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible,
-[tabindex]:focus-visible {
-  outline: 2px solid var(--color-signal);
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
+:where(.on-baize) :where(a, button):focus-visible { outline-color: #fff; }
 
 /* ── Form controls ─────────────────────────────────────────────────────── */
 
@@ -168,38 +112,31 @@ select:focus-visible,
 @layer components {
   .control {
     width: 100%;
-    background: transparent;
-    border: 1px solid var(--color-line);
-    border-radius: 2px;
-    padding: 0.875rem 1rem;
-    color: var(--color-bone);
-    font-size: 0.9375rem;
-    transition: border-color 0.18s ease, background-color 0.18s ease;
+    background: var(--color-sheet);
+    border: 1px solid var(--color-line-control);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    color: var(--color-ink);
+    font-size: 1rem;
+    transition: border-color 0.15s ease;
   }
-  .control::placeholder { color: var(--color-bone-4); }
-  .control:hover { border-color: rgba(242, 240, 235, 0.26); }
+  .control::placeholder { color: var(--color-ink-3); }
+  .control:hover { border-color: var(--color-ink-2); }
   .control:focus {
-    outline: none;
-    border-color: var(--color-signal);
-    background: rgba(255, 59, 20, 0.04);
+    outline: 2px solid var(--color-baize);
+    outline-offset: -1px;
+    border-color: var(--color-baize);
   }
-  .control:disabled { opacity: 0.45; cursor: not-allowed; }
+  .control[aria-invalid="true"] { border-color: var(--color-urgent); }
+  .control:disabled { opacity: 0.5; cursor: not-allowed; }
 
   select.control {
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238d8a84' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2344524c' stroke-width='1.5'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 1rem center;
     padding-right: 2.5rem;
   }
-  select.control option { background: #17171a; color: var(--color-bone); }
-}
-
-/* Date inputs render a native picker icon that is black-on-black here. */
-input[type="datetime-local"]::-webkit-calendar-picker-indicator,
-input[type="date"]::-webkit-calendar-picker-indicator {
-  filter: invert(0.7);
-  cursor: pointer;
 }
 
 /* ── Buttons ───────────────────────────────────────────────────────────── */
@@ -208,148 +145,83 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.625rem;
-  border-radius: 2px;
+  gap: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
   font-weight: 500;
-  font-size: 0.8125rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   white-space: nowrap;
-  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s var(--ease-out);
 }
-.btn:active { transform: translateY(1px); }
-.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn:active:not(:disabled) { transform: scale(0.98); }
+.btn:disabled { background: var(--color-wall-2); color: var(--color-ink-3); border-color: transparent; cursor: not-allowed; }
 
-.btn-signal { background: var(--color-signal); color: #fff; }
-.btn-signal:hover:not(:disabled) { background: var(--color-signal-2); }
+.btn-primary { background: var(--color-baize); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--color-baize-deep); }
 
-.btn-bone { background: var(--color-bone); color: var(--color-paper); }
-.btn-bone:hover:not(:disabled) { background: #fff; }
+.btn-light { background: #fff; color: var(--color-ink); }
+.btn-light:hover:not(:disabled) { background: var(--color-wall-2); }
 
-.btn-ghost {
-  background: transparent;
-  color: var(--color-bone);
-  border: 1px solid var(--color-line);
+.btn-danger { background: var(--color-urgent); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: #8f0d2d; }
+
+.btn-ghost { color: var(--color-ink); border-color: var(--color-line-control); }
+.btn-ghost:hover:not(:disabled) { border-color: var(--color-ink); background: var(--color-sheet); }
+
+.btn-ghost-danger { color: var(--color-urgent); border-color: var(--color-line-control); }
+.btn-ghost-danger:hover:not(:disabled) { border-color: var(--color-urgent); background: var(--color-sheet); }
+
+.btn-outline-light { color: #fff; border-color: rgba(255, 255, 255, 0.55); }
+.btn-outline-light:hover:not(:disabled) { border-color: #fff; background: var(--color-baize-deep); }
+
+.btn-quiet { color: var(--color-ink-2); }
+.btn-quiet:hover:not(:disabled) { color: var(--color-ink); }
+.btn-quiet:disabled { background: transparent; opacity: 0.6; }
+
+/* ── Links ─────────────────────────────────────────────────────────────── */
+
+.link {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
 }
-.btn-ghost:hover:not(:disabled) {
-  border-color: var(--color-bone);
-  background: rgba(242, 240, 235, 0.04);
+.link:hover { text-decoration-thickness: 2px; }
+
+/* ── Tabs that sit in a sticky bar ─────────────────────────────────────── */
+
+.tab {
+  flex-shrink: 0;
+  min-height: 3.5rem;
+  border-bottom: 2px solid transparent;
+  font-size: 0.9375rem;
+  color: var(--color-ink-2);
+  transition: color 0.15s ease;
+}
+.tab:hover { color: var(--color-ink); }
+.tab[aria-current], .tab[aria-pressed="true"] {
+  color: var(--color-ink);
+  font-weight: 500;
+  border-color: var(--color-baize);
 }
 
-.btn-quiet { background: transparent; color: var(--color-bone-2); }
-.btn-quiet:hover:not(:disabled) { color: var(--color-bone); }
+/* ── Loading ───────────────────────────────────────────────────────────── */
 
-/* ── Live indicator ────────────────────────────────────────────────────── */
-
-.live-dot {
-  position: relative;
-  display: inline-block;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-radius: 9999px;
-  background: var(--color-signal);
-}
-.live-dot::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background: var(--color-signal);
-  animation: sweep 1.6s ease-out infinite;
-}
-
-/* ── Link underline that draws in from the left ────────────────────────── */
-
-.link-draw {
-  position: relative;
-  display: inline-block;
-}
-.link-draw::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -2px;
-  width: 100%;
-  height: 1px;
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.link-draw:hover::after { transform: scaleX(1); }
-
-/* ── Lot row: the editorial list unit that replaces the card grid ──────── */
-
-.lot-row {
-  position: relative;
-  transition: background-color 0.3s ease;
-}
-.lot-row::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--color-signal);
-  transform: scaleY(0);
-  transform-origin: top;
-  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.lot-row:hover { background: rgba(242, 240, 235, 0.025); }
-.lot-row:hover::before { transform: scaleY(1); }
-
-/* ── Skeleton ──────────────────────────────────────────────────────────── */
-
-.skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--color-paper-3) 25%,
-    var(--color-paper-4) 37%,
-    var(--color-paper-3) 63%
-  );
-  background-size: 800px 100%;
-  animation: shimmer 1.6s ease-in-out infinite;
-}
+.skeleton { background: var(--color-wall-2); border-radius: 6px; }
 
 /* ── Scrollbars ────────────────────────────────────────────────────────── */
 
-.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+.thin-scroll { scrollbar-width: thin; scrollbar-color: var(--color-wall-3) transparent; }
 
-.thin-scroll { scrollbar-width: thin; scrollbar-color: var(--color-paper-5) transparent; }
-.thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-.thin-scroll::-webkit-scrollbar-thumb { background: var(--color-paper-5); }
-.thin-scroll::-webkit-scrollbar-track { background: transparent; }
-
-/* ── Keyframes ─────────────────────────────────────────────────────────── */
-
-@keyframes ticker {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
-@keyframes livePulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
-}
-
-@keyframes sweep {
-  0% { transform: scale(1); opacity: 0.7; }
-  100% { transform: scale(3.2); opacity: 0; }
-}
-
-@keyframes shimmer {
-  0% { background-position: -400px 0; }
-  100% { background-position: 400px 0; }
-}
+/* ── A bid just landed ─────────────────────────────────────────────────── */
 
 @keyframes flashIn {
-  0% { background-color: rgba(255, 59, 20, 0.28); }
-  100% { background-color: transparent; }
+  from { background-color: rgba(13, 92, 67, 0.22); }
+  to { background-color: transparent; }
 }
-
-.flash-in { animation: flashIn 0.9s ease-out; }
+.flash-in { animation: flashIn 0.9s ease-out; border-radius: 6px; }
 
 /* ── Reduced motion ────────────────────────────────────────────────────── */
 
@@ -358,6 +230,5 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
   }
 }
