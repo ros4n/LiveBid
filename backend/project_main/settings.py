@@ -3,6 +3,8 @@ from datetime import timedelta
 
 import os
 import dj_database_url
+
+from core_db.db_url import normalize_database_url
 import cloudinary
 
 
@@ -234,11 +236,7 @@ ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "").split(",") if
 # ALL IN ONE CODE FOR CONNECTING TO DATABASE
 
 DATABASES = {
-    "default": dj_database_url.config(
-        default=os.environ.get(
-            "DATABASE_URL"
-        )
-    )
+    "default": dj_database_url.parse(normalize_database_url(os.environ.get("DATABASE_URL", "")))
 }
 
 
