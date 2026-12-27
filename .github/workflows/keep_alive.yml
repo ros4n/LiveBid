@@ -14,17 +14,20 @@ jobs:
       - name: Send keep-alive request
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          URL: https://livebid-nepal-api.onrender.com/api/keep-alive/
+          API: https://livebid-nepal-api.onrender.com/api
           RETRY_DELAY: 30
         run: |
-          if [ -z "$CRON_SECRET" ]; then
-            echo "::error::The CRON_SECRET repository secret is not set. It must match CRON_SECRET on Render."
-            exit 1
-          fi
           # --fail: a suspended or broken backend must fail the job, not pass silently.
-          # The long timeout covers a cold start. --retry covers the temporary 429/5xx
-          # Render's router can return while the service is asleep; a 401 is not retried.
-          curl --fail-with-body --silent --show-error --max-time 120 \
-            --retry 5 --retry-delay "$RETRY_DELAY" --retry-max-time 300 \
-            -H "X-Cron-Key: $CRON_SECRET" \
-            "$URL"
+          # The long timeout covers a cold start; --retry covers temporary 429/5xx replies.
+          ping() {
+            curl --fail-with-body --silent --show-error --max-time 120 \
+              --retry 5 --retry-delay "$RETRY_DELAY" --retry-max-time 300 "$@"
+          }
+          if [ -n "$CRON_SECRET" ]; then
+            # Also settles auctions that have ended.
+            ping -H "X-Cron-Key: $CRON_SECRET" "$API/keep-alive/"
+          else
+            # The public list reads the database too, which is enough to keep it awake.
+            echo "::warning::CRON_SECRET is not set, so ended auctions are not settled automatically."
+            ping "$API/auctions/"
+          fi
