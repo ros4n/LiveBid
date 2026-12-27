@@ -69,6 +69,7 @@ const Discover = () => {
     ordering,
   });
 
+  const filtered = status !== 'all' || categoryFromUrl > 0 || Boolean(searchQuery?.trim());
   const activeCategoryLabel = CATEGORIES[categoryFromUrl] ?? 'All Categories';
 
   return (
@@ -174,7 +175,14 @@ const Discover = () => {
               {Array.from({ length: 6 }).map((_, index) => <LotRowSkeleton key={index} />)}
             </div>
           )
-        ) : error ? null : lots.length === 0 ? (
+        ) : error ? null : lots.length === 0 && !filtered ? (
+          <EmptyState
+            title="No lots yet"
+            body="List something and it will show up here."
+            actionLabel="Sell a lot"
+            actionTo="/create-auction"
+          />
+        ) : lots.length === 0 ? (
           <EmptyState
             title="No lots match"
             body="Try a shorter search or a different department."
